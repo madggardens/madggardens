@@ -11,6 +11,7 @@ import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
 import { mapAttribution, mapTileUrl } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
+import { suggestedPhotoDate, todayInputDate } from './photo-dates';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -34,6 +35,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
   const [status, setStatus] = useState<GardenStatus>(garden.status);
   const [location, setLocation] = useState<Coordinates>(garden.location.coordinates);
   const [replacementFiles, setReplacementFiles] = useState<File[]>([]);
+  const [replacementDates, setReplacementDates] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -84,14 +86,22 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
         showError('Puedes seleccionar un máximo de 5 fotografías.', fileInputRef.current);
         return;
       }
+      if (
+        replacementDates.length !== replacementFiles.length ||
+        replacementDates.some((date) => !date)
+      ) {
+        showError('Indica la fecha de cada fotografía.', fileInputRef.current);
+        return;
+      }
 
       const photoIds: string[] = [];
-      for (const file of replacementFiles) {
+      for (const [index, file] of replacementFiles.entries()) {
         const reservation = await signGardenUpload(
           {
             fileName: file.name,
             mimeType: file.type as 'image/jpeg' | 'image/png' | 'image/webp',
             sizeBytes: file.size,
+            takenOn: replacementDates[index],
           },
           accessToken,
         );
@@ -214,13 +224,18 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
             : 'Ubicación fuera del área aproximada de Madrid.'}
         </p>
       </fieldset>
-      <label className="block">
+      <div className="block">
         <span className="text-sm font-medium">Sustituir fotografías (opcional)</span>
         <input
           accept="image/jpeg,image/png,image/webp"
+          aria-label="Sustituir fotografías (opcional)"
           className="mt-2 block w-full text-sm"
           multiple
-          onChange={(event) => setReplacementFiles(Array.from(event.target.files ?? []))}
+          onChange={(event) => {
+            const selected = Array.from(event.target.files ?? []);
+            setReplacementFiles(selected);
+            setReplacementDates(selected.map(suggestedPhotoDate));
+          }}
           ref={fileInputRef}
           type="file"
         />
@@ -229,15 +244,41 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
           10 MiB.
         </span>
         {replacementFiles.length > 0 && (
-          <span className="mt-2 block text-sm text-lime-300" role="status">
-            {replacementFiles.length}{' '}
-            {replacementFiles.length === 1
-              ? 'fotografía seleccionada'
-              : 'fotografías seleccionadas'}
-            .
-          </span>
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-lime-300" role="status">
+              {replacementFiles.length}{' '}
+              {replacementFiles.length === 1
+                ? 'fotografía seleccionada'
+                : 'fotografías seleccionadas'}
+              .
+            </p>
+            {replacementFiles.map((file, index) => (
+              <label
+                className="grid gap-1 text-sm sm:grid-cols-[1fr_auto] sm:items-center"
+                key={`${file.name}-${file.lastModified}`}
+              >
+                <span className="truncate text-stone-300">{file.name}</span>
+                <input
+                  aria-label={`Fecha de ${file.name}`}
+                  className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2"
+                  max={todayInputDate()}
+                  min="1900-01-01"
+                  onChange={(event) =>
+                    setReplacementDates((current) =>
+                      current.map((date, dateIndex) =>
+                        dateIndex === index ? event.target.value : date,
+                      ),
+                    )
+                  }
+                  required
+                  type="date"
+                  value={replacementDates[index] ?? ''}
+                />
+              </label>
+            ))}
+          </div>
         )}
-      </label>
+      </div>
       <p className="rounded-xl border border-amber-900/70 bg-amber-950/30 p-4 text-sm text-amber-200">
         Al guardar, la propuesta volverá a estar pendiente de revisión y sus fotografías dejarán de
         ser públicas hasta una nueva aprobación.

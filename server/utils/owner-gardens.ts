@@ -133,7 +133,7 @@ export async function updateOwnerGarden(user: ApiUser, id: string, input: Update
     p_owner_id: user.id,
     p_id: id,
     p_name: input.name,
-    p_description: input.description ?? undefined,
+    p_description: input.description ?? null,
     p_description_present: 'description' in input,
     p_longitude: longitude,
     p_latitude: latitude,

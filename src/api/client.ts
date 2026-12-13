@@ -15,6 +15,9 @@ import {
   ownerGardenListResponseSchema,
   signUploadResponseSchema,
   updateGardenResponseSchema,
+  createGardenSuggestionResponseSchema,
+  gardenSuggestionDetailResponseSchema,
+  gardenSuggestionListResponseSchema,
 } from '../../shared/contracts/gardens';
 import type {
   CreateGardenRequest,
@@ -27,6 +30,12 @@ import type {
   SignUploadResponse,
   UpdateGardenRequest,
   ModerateGardenRequest,
+  AdminUpdateGardenRequest,
+  CreateGardenSuggestionRequest,
+  CreateGardenSuggestionResponse,
+  GardenSuggestionDetailResponse,
+  GardenSuggestionListResponse,
+  ModerateGardenSuggestionRequest,
 } from '../../shared/contracts/gardens';
 
 export class ApiClientError extends Error {
@@ -185,10 +194,83 @@ export function deleteGarden(id: string, accessToken: string): Promise<undefined
 
 export function getAdminGardens(
   accessToken: string,
-  moderation: 'pendiente' | 'aprobado' | 'rechazado' = 'pendiente',
+  moderation: 'pendiente' | 'aprobado' | 'rechazado' | 'all' = 'pendiente',
 ): Promise<OwnerGardenListResponse> {
   const search = new URLSearchParams({ moderation, limit: '50' });
   return apiRequest(`/api/admin/gardens?${search}`, adminGardenListResponseSchema, { accessToken });
+}
+
+export function updateAdminGarden(
+  id: string,
+  input: AdminUpdateGardenRequest,
+  accessToken: string,
+): Promise<GardenDetailResponse> {
+  return apiRequest(`/api/admin/gardens/${encodeURIComponent(id)}`, gardenDetailResponseSchema, {
+    accessToken,
+    body: input,
+    method: 'PATCH',
+  });
+}
+
+export function deleteAdminGarden(id: string, accessToken: string): Promise<undefined> {
+  return apiRequest(`/api/admin/gardens/${encodeURIComponent(id)}`, z.undefined(), {
+    accessToken,
+    method: 'DELETE',
+  });
+}
+
+export function createGardenSuggestion(
+  gardenId: string,
+  input: CreateGardenSuggestionRequest,
+  accessToken: string,
+): Promise<CreateGardenSuggestionResponse> {
+  return apiRequest(
+    `/api/gardens/${encodeURIComponent(gardenId)}/suggestions`,
+    createGardenSuggestionResponseSchema,
+    { accessToken, body: input, method: 'POST' },
+  );
+}
+
+export function getMySuggestions(accessToken: string): Promise<GardenSuggestionListResponse> {
+  return apiRequest('/api/me/suggestions', gardenSuggestionListResponseSchema, { accessToken });
+}
+
+export function getReviewableSuggestions(
+  accessToken: string,
+): Promise<GardenSuggestionListResponse> {
+  return apiRequest('/api/me/review-suggestions', gardenSuggestionListResponseSchema, {
+    accessToken,
+  });
+}
+
+export function getGardenSuggestion(
+  id: string,
+  accessToken: string,
+): Promise<GardenSuggestionDetailResponse> {
+  return apiRequest(
+    `/api/suggestions/${encodeURIComponent(id)}`,
+    gardenSuggestionDetailResponseSchema,
+    { accessToken },
+  );
+}
+
+export function cancelGardenSuggestion(id: string, accessToken: string): Promise<void> {
+  return apiRequest(`/api/suggestions/${encodeURIComponent(id)}`, z.undefined(), {
+    accessToken,
+    method: 'DELETE',
+  });
+}
+
+export function moderateGardenSuggestion(
+  id: string,
+  input: ModerateGardenSuggestionRequest,
+  accessToken: string,
+): Promise<GardenSuggestionDetailResponse> {
+  return apiRequest(
+    `/api/suggestions/${encodeURIComponent(id)}/moderation`,
+    gardenSuggestionDetailResponseSchema,
+    { accessToken, body: input, method: 'PATCH' },
+  );
 }
 
 export function moderateGarden(

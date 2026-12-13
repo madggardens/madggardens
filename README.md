@@ -88,6 +88,13 @@ Arranca el servidor después de haber guardado `.env.local`:
 npm run dev
 ```
 
+Al iniciar la app, el script `predev` garantiza que existan en Supabase local las cuentas de
+prueba `admin@test.com`, `user1@test.com` y `user2@test.com`. La primera recibe el rol `admin`; las
+otras dos, el rol normal `user`. El proceso es idempotente y el acceso continúa siendo mediante
+acceso directo: basta con introducir cualquiera de esos correos en la pantalla de inicio de sesión,
+sin contraseña ni acceso al buzón. El resto de cuentas continúa usando enlaces mágicos, que en
+local se consultan en Mailpit (`http://localhost:54324`).
+
 Mantén esa ventana abierta. En una segunda ventana de CMD, comprueba la API:
 
 ```cmd
@@ -117,6 +124,17 @@ npm run set-admin -- --email usuario@example.com
 
 El comando solicita escribir `admin`, conserva el resto de `app_metadata` y no imprime claves. La
 persona deberá cerrar y volver a iniciar sesión para recibir el rol actualizado.
+
+Las mismas cuentas se pueden crear o reparar en el proyecto `madggardens-staging` mediante la
+sesión autenticada de Supabase CLI:
+
+```cmd
+npm run provision:test-users:staging
+```
+
+El script está fijado al identificador de `madggardens-staging` y se detiene si detecta producción.
+Estas cuentas no forman parte de migraciones ni del seed que pudiera aplicarse al proyecto
+productivo.
 
 ### 6. Ejecutar las comprobaciones
 

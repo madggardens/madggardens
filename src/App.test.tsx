@@ -49,6 +49,7 @@ describe('App', () => {
     renderApp();
 
     expect(screen.getByRole('heading', { name: 'Guerrilla Gardens' })).toBeInTheDocument();
-    expect(await screen.findByText('API conectada')).toBeInTheDocument();
+    expect(screen.getByText('Jardines urbanos de Madrid')).toBeInTheDocument();
+    expect(await screen.findByText('App activa')).toBeInTheDocument();
   });
 });

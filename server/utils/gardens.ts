@@ -69,6 +69,7 @@ const visibleGardenSchema = z.object({
       originalPath: z.string().nullable(),
       publicPath: z.string().nullable(),
       thumbnailPath: z.string().nullable(),
+      takenOn: z.iso.date(),
     }),
   ),
 });
@@ -170,6 +171,7 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
           id: photo.id,
           url: publicPhotoUrl(photo.publicPath),
           thumbnailUrl: publicPhotoUrl(photo.thumbnailPath),
+          takenOn: photo.takenOn,
         };
       }
       if (!photo.originalPath) {
@@ -179,7 +181,12 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
         .storage.from('garden-originals')
         .createSignedUrl(photo.originalPath, 300);
       if (signError) throw signError;
-      return { id: photo.id, url: signed.signedUrl, thumbnailUrl: signed.signedUrl };
+      return {
+        id: photo.id,
+        url: signed.signedUrl,
+        thumbnailUrl: signed.signedUrl,
+        takenOn: photo.takenOn,
+      };
     }),
   );
   return {
@@ -192,6 +199,7 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
     rejectionReason: garden.rejectionReason,
     photos,
     isOwner: Boolean(viewer && garden.createdBy === viewer.id),
+    isAdmin: viewer?.role === 'admin',
     createdAt: new Date(garden.createdAt).toISOString(),
     updatedAt: new Date(garden.updatedAt).toISOString(),
   };

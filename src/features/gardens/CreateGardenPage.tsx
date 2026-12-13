@@ -8,8 +8,9 @@ import { createGarden, signGardenUpload } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
-import { mapAttribution, mapTileUrl, madridCentre } from '../map/map-config';
+import { mapAttribution, mapMaxNativeZoom, mapTileUrl, madridCentre } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
+import { suggestedPhotoDate, todayInputDate } from './photo-dates';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -40,6 +41,7 @@ export function CreateGardenPage() {
   const [status, setStatus] = useState<GardenStatus>('vacio');
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [files, setFiles] = useState<File[]>([]);
+  const [photoDates, setPhotoDates] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -84,6 +86,10 @@ export function CreateGardenPage() {
       showError('Selecciona entre 1 y 5 fotografías.', fileInputRef.current);
       return;
     }
+    if (photoDates.length !== files.length || photoDates.some((date) => !date)) {
+      showError('Indica la fecha de cada fotografía.', fileInputRef.current);
+      return;
+    }
     if (files.some((file) => !acceptedTypes.includes(file.type) || file.size > 10 * 1024 * 1024)) {
       showError(
         'Las fotografías deben ser JPEG, PNG o WebP y ocupar como máximo 10 MiB.',
@@ -105,17 +111,19 @@ export function CreateGardenPage() {
           type,
           lastModified,
         })),
+        photoDates,
       });
       let prepared = preparedSubmission.current;
 
       if (!prepared || prepared.signature !== submissionSignature) {
         const photoIds: string[] = [];
-        for (const file of files) {
+        for (const [index, file] of files.entries()) {
           const reservation = await signGardenUpload(
             {
               fileName: file.name,
               mimeType: file.type as 'image/jpeg' | 'image/png' | 'image/webp',
               sizeBytes: file.size,
+              takenOn: photoDates[index],
             },
             session.access_token,
           );
@@ -165,8 +173,8 @@ export function CreateGardenPage() {
           ← Volver al mapa
         </Link>
         <h1 className="mt-6 text-4xl font-semibold">Proponer un jardín</h1>
-        <p className="mt-3 text-stone-400">
-          La propuesta será privada hasta que un administrador la apruebe.
+        <p className="mt-3 text-xs font-medium leading-5 text-stone-400">
+          Esta propuesta será revisada por un moderador antes de su publicación.
         </p>
 
         <form className="mt-8 space-y-6" noValidate onSubmit={(event) => void handleSubmit(event)}>
@@ -221,7 +229,11 @@ export function CreateGardenPage() {
                 scrollWheelZoom
                 zoom={12}
               >
-                <TileLayer attribution={mapAttribution} url={mapTileUrl} />
+                <TileLayer
+                  attribution={mapAttribution}
+                  maxNativeZoom={mapMaxNativeZoom}
+                  url={mapTileUrl}
+                />
                 <LocationPicker onChange={setLocation} value={location} />
               </MapContainer>
             </div>
@@ -240,13 +252,18 @@ export function CreateGardenPage() {
             )}
           </fieldset>
 
-          <label className="block">
+          <div className="block">
             <span className="text-sm font-medium">Fotografías (1–5)</span>
             <input
               accept="image/jpeg,image/png,image/webp"
+              aria-label="Fotografías (1–5)"
               className="mt-2 block w-full text-sm"
               multiple
-              onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
+              onChange={(event) => {
+                const selected = Array.from(event.target.files ?? []);
+                setFiles(selected);
+                setPhotoDates(selected.map(suggestedPhotoDate));
+              }}
               ref={fileInputRef}
               required
               type="file"
@@ -255,12 +272,38 @@ export function CreateGardenPage() {
               JPEG, PNG o WebP; máximo 10 MiB por archivo.
             </span>
             {files.length > 0 && (
-              <span className="mt-2 block text-sm text-lime-300" role="status">
-                {files.length}{' '}
-                {files.length === 1 ? 'fotografía seleccionada' : 'fotografías seleccionadas'}.
-              </span>
+              <div className="mt-4 space-y-3">
+                <p className="text-sm text-lime-300" role="status">
+                  {files.length}{' '}
+                  {files.length === 1 ? 'fotografía seleccionada' : 'fotografías seleccionadas'}.
+                </p>
+                {files.map((file, index) => (
+                  <label
+                    className="grid gap-1 text-sm sm:grid-cols-[1fr_auto] sm:items-center"
+                    key={`${file.name}-${file.lastModified}`}
+                  >
+                    <span className="truncate text-stone-300">{file.name}</span>
+                    <input
+                      aria-label={`Fecha de ${file.name}`}
+                      className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2"
+                      max={todayInputDate()}
+                      min="1900-01-01"
+                      onChange={(event) =>
+                        setPhotoDates((current) =>
+                          current.map((date, dateIndex) =>
+                            dateIndex === index ? event.target.value : date,
+                          ),
+                        )
+                      }
+                      required
+                      type="date"
+                      value={photoDates[index] ?? ''}
+                    />
+                  </label>
+                ))}
+              </div>
             )}
-          </label>
+          </div>
 
           {error && (
             <p
