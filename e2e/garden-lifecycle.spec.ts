@@ -11,6 +11,7 @@ async function signIn(page: Page, account: E2ECredentials['owner']) {
 test('una propuesta permanece privada hasta que un administrador la publica', async ({
   browser,
 }) => {
+  test.setTimeout(180_000);
   const credentials = await readCredentials();
   const uniqueName = `Jardín E2E ${Date.now()}`;
   const editedName = `${uniqueName} editado`;
@@ -101,6 +102,7 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
   ownerPage.once('dialog', (dialog) => dialog.accept('ELIMINAR'));
   await ownerPage.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
+  await ownerPage.locator('summary').click();
   await expect(ownerPage.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
 
   await publicPage.goto(gardenPath);

@@ -5,7 +5,10 @@ export type AuthContextValue = {
   session: Session | null;
   user: User | null;
   isLoading: boolean;
-  requestEmailLink: (email: string, shouldCreateUser: boolean) => Promise<void>;
+  requestEmailLink: (
+    email: string,
+    shouldCreateUser: boolean,
+  ) => Promise<'email-sent' | 'signed-in'>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };

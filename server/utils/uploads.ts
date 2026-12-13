@@ -39,6 +39,13 @@ export async function reserveUpload(
 
   if (reservationError) throw reservationError;
 
+  const { data: dated, error: dateError } = await client.rpc('set_reserved_photo_taken_on', {
+    p_id: photoId,
+    p_owner_id: user.id,
+    p_taken_on: input.takenOn ?? new Date().toISOString().slice(0, 10),
+  });
+  if (dateError || !dated) throw dateError ?? new Error('Unable to date the reserved photo.');
+
   const { data, error } = await client.storage
     .from('garden-originals')
     .createSignedUploadUrl(path, { upsert: false });

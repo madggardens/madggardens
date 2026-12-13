@@ -63,20 +63,21 @@ export function GardenMapPage() {
   }
 
   return (
-    <section className="mx-auto mt-10 max-w-7xl px-4 pb-8 sm:px-6" aria-labelledby="map-title">
+    <section
+      className="mx-auto mt-4 max-w-7xl px-4 pb-12 sm:mt-8 sm:px-6"
+      aria-labelledby="map-title"
+    >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-lime-400">
-            Mapa público
-          </p>
-          <h2 className="mt-1 text-2xl font-semibold" id="map-title">
-            Jardines aprobados
-          </h2>
-        </div>
-        <label className="text-sm text-stone-300">
+        <h2
+          className="garden-display hidden text-3xl font-semibold text-[#193f2c] sm:block"
+          id="map-title"
+        >
+          Mapa de jardines
+        </h2>
+        <label className="text-sm font-medium text-[#4a6552]">
           Estado
           <select
-            className="ml-3 rounded-lg border border-stone-700 bg-stone-900 px-3 py-2 text-stone-100"
+            className="ml-3 rounded-full border border-[#bfd2b7] bg-[#fffef8] px-4 py-2 text-[#234b34] shadow-sm"
             onChange={(event) => setStatus(event.target.value as GardenStatus | '')}
             value={status}
           >
@@ -110,8 +111,8 @@ export function GardenMapPage() {
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-2xl border border-stone-800 bg-stone-900 shadow-2xl shadow-black/20 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="relative min-h-[32rem]" ref={mapWrapperRef}>
+      <div className="garden-card relative overflow-hidden rounded-[2rem] lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="relative min-h-[34rem]" ref={mapWrapperRef}>
           <GardenMap
             gardens={gardens.data?.data ?? []}
             onBoundsChange={setBounds}
@@ -120,7 +121,7 @@ export function GardenMapPage() {
           />
           {gardens.isFetching && (
             <p
-              className="absolute left-3 top-3 z-[500] rounded-full bg-stone-950/90 px-3 py-2 text-xs text-stone-200 shadow"
+              className="absolute left-3 top-3 z-[500] rounded-full bg-[#fffef8]/95 px-3 py-2 text-xs font-medium text-[#315642] shadow"
               role="status"
             >
               Actualizando jardines…
@@ -132,13 +133,21 @@ export function GardenMapPage() {
           aria-busy={detail.isPending}
           aria-label="Detalle del jardín seleccionado"
           aria-live="polite"
-          className={`${selectedGardenId ? 'absolute inset-x-0 bottom-0 z-[600] max-h-[70%] overflow-y-auto shadow-2xl lg:static lg:max-h-none' : 'min-h-32'} border-t border-stone-800 bg-stone-950 p-6 lg:min-h-48 lg:border-l lg:border-t-0`}
+          className={`${selectedGardenId ? 'absolute inset-x-0 bottom-0 z-[600] max-h-[70%] overflow-y-auto shadow-2xl lg:static lg:max-h-none' : 'min-h-32'} border-t border-[#dbe7d5] bg-[#f7f7e9] p-6 lg:min-h-48 lg:border-l lg:border-t-0`}
           ref={detailPanelRef}
           tabIndex={-1}
         >
           {!selectedGardenId && (
-            <div className="grid h-full place-items-center text-center text-stone-400">
-              <p>Selecciona un marcador para consultar el jardín.</p>
+            <div className="grid h-full place-items-center text-center text-[#6b7e6e]">
+              <p>
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className="mx-auto mb-3 h-8 w-14 object-contain"
+                  src="/guerrilla-gardens-monogram.png"
+                />
+                Selecciona un marcador para conocer el jardín.
+              </p>
             </div>
           )}
           {selectedGardenId && detail.isPending && <p role="status">Cargando detalle…</p>}
@@ -150,7 +159,7 @@ export function GardenMapPage() {
           {selectedGardenId && (
             <button
               aria-label="Cerrar detalle y volver al mapa"
-              className="mb-4 rounded-lg border border-stone-700 px-3 py-2 text-sm text-stone-200"
+              className="mb-4 rounded-full border border-[#bfd2b7] bg-white px-4 py-2 text-sm text-[#315642]"
               onClick={closeDetail}
               type="button"
             >
@@ -166,13 +175,13 @@ export function GardenMapPage() {
       {(gardens.data?.data.length ?? 0) > 0 && (
         <section
           aria-labelledby="map-results-title"
-          className="mt-5 rounded-2xl border border-stone-800 bg-stone-900/70 p-4"
+          className="garden-card mt-5 rounded-[1.5rem] p-5"
         >
           <div className="flex items-baseline justify-between gap-4">
-            <h3 className="font-semibold text-stone-100" id="map-results-title">
+            <h3 className="font-semibold text-[#234b34]" id="map-results-title">
               Resultados del mapa
             </h3>
-            <p className="text-sm text-stone-400">
+            <p className="text-sm text-[#718075]">
               {gardens.data!.data.length}{' '}
               {gardens.data!.data.length === 1 ? 'jardín visible' : 'jardines visibles'}
             </p>
@@ -182,12 +191,12 @@ export function GardenMapPage() {
               <li key={garden.id}>
                 <button
                   aria-current={selectedGardenId === garden.id ? 'true' : undefined}
-                  className="w-full rounded-xl border border-stone-700 bg-stone-950 px-4 py-3 text-left transition hover:border-lime-600 hover:bg-stone-900 aria-[current=true]:border-lime-500 aria-[current=true]:bg-lime-950/40"
+                  className="w-full rounded-2xl border border-[#d5e2cf] bg-[#f9faF2] px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-[#7fac75] hover:bg-white hover:shadow-md aria-[current=true]:border-[#5f965f] aria-[current=true]:bg-[#e4f0dc]"
                   onClick={() => setSelectedGardenId(garden.id)}
                   type="button"
                 >
-                  <span className="block font-medium text-stone-100">{garden.name}</span>
-                  <span className="mt-1 block text-sm text-stone-400">
+                  <span className="block font-semibold text-[#244b35]">{garden.name}</span>
+                  <span className="mt-1 block text-sm text-[#708074]">
                     {statusOptions.find((option) => option.value === garden.status)?.label}
                   </span>
                 </button>

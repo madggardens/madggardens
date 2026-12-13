@@ -188,7 +188,8 @@ select is(
   (
     select count(*)::integer
     from public.garden_photos
-    where garden_id is null
+    where owner_id = '10000000-0000-0000-0000-000000000001'
+      and garden_id is null
   ),
   3,
   'failed creations leave their photos unassociated'

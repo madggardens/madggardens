@@ -45,6 +45,10 @@ export type Database = {
         };
         Returns: string;
       };
+      set_reserved_photo_taken_on: {
+        Args: { p_id: string; p_owner_id: string; p_taken_on: string };
+        Returns: boolean;
+      };
       create_garden_idempotent: {
         Args: {
           p_created_by: string;
@@ -99,7 +103,7 @@ export type Database = {
           p_owner_id: string;
           p_id: string;
           p_name?: string;
-          p_description?: string;
+          p_description?: string | null;
           p_description_present?: boolean;
           p_longitude?: number;
           p_latitude?: number;
@@ -112,7 +116,7 @@ export type Database = {
           p_owner_id: string;
           p_id: string;
           p_name?: string;
-          p_description?: string;
+          p_description?: string | null;
           p_description_present?: boolean;
           p_longitude?: number;
           p_latitude?: number;
@@ -144,6 +148,94 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      create_garden_suggestion: {
+        Args: {
+          p_garden_id: string;
+          p_submitted_by: string;
+          p_description: string | null;
+          p_description_present: boolean;
+          p_photo_ids: string[];
+        };
+        Returns: string;
+      };
+      list_user_suggestions: {
+        Args: { p_user_id: string; p_limit?: number };
+        Returns: {
+          id: string;
+          garden_id: string;
+          garden_name: string;
+          status: 'pendiente' | 'procesando' | 'aprobada' | 'rechazada';
+          rejection_reason: string | null;
+          photo_count: number;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
+      list_reviewable_suggestions: {
+        Args: { p_user_id: string; p_is_admin: boolean; p_limit?: number };
+        Returns: {
+          id: string;
+          garden_id: string;
+          garden_name: string;
+          status: 'pendiente' | 'procesando' | 'aprobada' | 'rechazada';
+          submitted_by: string | null;
+          photo_count: number;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
+      get_garden_suggestion: {
+        Args: { p_id: string; p_viewer_id: string; p_is_admin?: boolean };
+        Returns: Json;
+      };
+      cancel_garden_suggestion: {
+        Args: { p_id: string; p_actor_id: string };
+        Returns: Json;
+      };
+      begin_suggestion_approval: {
+        Args: { p_id: string; p_actor_id: string; p_is_admin: boolean };
+        Returns: Json;
+      };
+      complete_suggestion_approval: {
+        Args: {
+          p_id: string;
+          p_actor_id: string;
+          p_request_id: string;
+          p_photo_ids: string[];
+          p_public_paths: string[];
+          p_thumbnail_paths: string[];
+        };
+        Returns: boolean;
+      };
+      fail_suggestion_approval: { Args: { p_id: string }; Returns: undefined };
+      reject_garden_suggestion: {
+        Args: {
+          p_id: string;
+          p_actor_id: string;
+          p_is_admin: boolean;
+          p_request_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      update_admin_garden: {
+        Args: {
+          p_actor_id: string;
+          p_request_id: string;
+          p_id: string;
+          p_name?: string;
+          p_description?: string | null;
+          p_description_present?: boolean;
+          p_longitude?: number;
+          p_latitude?: number;
+          p_status?: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante';
+        };
+        Returns: boolean;
+      };
+      soft_delete_admin_garden: {
+        Args: { p_actor_id: string; p_request_id: string; p_id: string };
+        Returns: boolean;
+      };
       begin_garden_approval: { Args: { p_id: string }; Returns: Json };
       complete_garden_approval: {
         Args: {
@@ -174,6 +266,7 @@ export type Database = {
       garden_status: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante';
       moderation_status: 'pendiente' | 'aprobado' | 'rechazado';
       photo_status: 'subida' | 'procesando' | 'publicada' | 'fallida';
+      suggestion_status: 'pendiente' | 'procesando' | 'aprobada' | 'rechazada';
     };
     CompositeTypes: Record<never, never>;
   };

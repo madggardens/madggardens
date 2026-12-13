@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ApiUser } from '../../shared/contracts/auth';
 import {
   moderationStatusSchema,
+  type AdminUpdateGardenRequest,
   type ModerateGardenRequest,
   type OwnerGardenListResponse,
 } from '../../shared/contracts/gardens';
@@ -13,7 +14,7 @@ import { getServerSupabaseClient } from './supabase';
 
 const adminListQuerySchema = z
   .object({
-    moderation: moderationStatusSchema.default('pendiente'),
+    moderation: z.union([moderationStatusSchema, z.literal('all')]).default('pendiente'),
     limit: z.coerce.number().int().min(1).max(50).default(50),
     cursor: z.string().min(1).optional(),
   })
@@ -59,7 +60,7 @@ export async function listAdminGardens(
   query: ReturnType<typeof parseAdminGardenListQuery>,
 ): Promise<OwnerGardenListResponse> {
   const { data, error } = await getServerSupabaseClient().rpc('list_admin_gardens', {
-    p_moderation: query.moderation,
+    p_moderation: query.moderation === 'all' ? undefined : query.moderation,
     p_limit: query.limit + 1,
     p_cursor_created_at: query.cursor?.createdAt,
     p_cursor_id: query.cursor?.id,
@@ -93,6 +94,52 @@ export async function listAdminGardens(
   };
 }
 
+function mapAdminWriteError(error: { message: string }) {
+  if (error.message === 'GARDEN_OUTSIDE_SERVICE_AREA') {
+    return new ApiError(
+      409,
+      'GARDEN_OUTSIDE_SERVICE_AREA',
+      'La ubicación debe estar dentro del municipio de Madrid.',
+    );
+  }
+  if (error.message === 'GARDEN_TOO_CLOSE') {
+    return new ApiError(409, 'GARDEN_TOO_CLOSE', 'Ya existe un jardín a 25 metros o menos.');
+  }
+  return error;
+}
+
+export async function updateAdminGarden(
+  admin: ApiUser,
+  requestId: string,
+  id: string,
+  input: AdminUpdateGardenRequest,
+) {
+  const [longitude, latitude] = input.location?.coordinates ?? [];
+  const { data, error } = await getServerSupabaseClient().rpc('update_admin_garden', {
+    p_actor_id: admin.id,
+    p_request_id: requestId,
+    p_id: id,
+    p_name: input.name,
+    p_description: input.description ?? null,
+    p_description_present: 'description' in input,
+    p_longitude: longitude,
+    p_latitude: latitude,
+    p_status: input.status,
+  });
+  if (error) throw mapAdminWriteError(error);
+  if (!data) throw new ApiError(404, 'NOT_FOUND', 'No se ha encontrado el jardín.');
+}
+
+export async function deleteAdminGarden(admin: ApiUser, requestId: string, id: string) {
+  const { data, error } = await getServerSupabaseClient().rpc('soft_delete_admin_garden', {
+    p_actor_id: admin.id,
+    p_request_id: requestId,
+    p_id: id,
+  });
+  if (error) throw error;
+  if (!data) throw new ApiError(404, 'NOT_FOUND', 'No se ha encontrado el jardín.');
+}
+
 async function rejectGarden(id: string, admin: ApiUser, requestId: string, reason: string) {
   const { data, error } = await getServerSupabaseClient().rpc('reject_garden', {
     p_id: id,
@@ -107,7 +154,9 @@ async function rejectGarden(id: string, admin: ApiUser, requestId: string, reaso
 export async function processPhoto(input: Buffer) {
   const baseOptions = {
     failOn: 'error' as const,
-    limitInputPixels: 40_000_000,
+    // Modern phone and high-density exported images can exceed 40 MP while still
+    // being small, valid uploads. Keep a decompression-bomb guard, but allow them.
+    limitInputPixels: 80_000_000,
     sequentialRead: true,
   };
   const full = await sharp(input, baseOptions)
@@ -163,7 +212,16 @@ async function approveGarden(id: string, admin: ApiUser, requestId: string) {
       p_thumbnail_paths: processed.map((photo) => photo.thumbnailPath),
     });
     if (completed.error) throw completed.error;
-  } catch {
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'garden_photo_processing_failed',
+        gardenId: id,
+        requestId,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
     if (uploadedPaths.length > 0) await client.storage.from('garden-public').remove(uploadedPaths);
     await client.rpc('fail_garden_approval', { p_id: id });
     throw new ApiError(

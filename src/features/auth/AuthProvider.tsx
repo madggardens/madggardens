@@ -2,8 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import type { Session } from '@supabase/supabase-js';
 
+import {
+  isTestAccount,
+  supportsDirectTestLogin,
+  testAccountPassword,
+} from '../../../shared/test-accounts';
 import { supabase } from '../../lib/supabase';
 import { AuthContext } from './auth-context';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? '';
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
@@ -38,6 +45,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       user: session?.user ?? null,
       isLoading,
       async requestEmailLink(email: string, shouldCreateUser: boolean) {
+        if (!shouldCreateUser && isTestAccount(email) && supportsDirectTestLogin(supabaseUrl)) {
+          const { error } = await supabase.auth.signInWithPassword({
+            email: email.trim().toLowerCase(),
+            password: testAccountPassword,
+          });
+          if (error) throw error;
+          return 'signed-in' as const;
+        }
+
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: {
@@ -46,6 +62,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
           },
         });
         if (error) throw error;
+        return 'email-sent' as const;
       },
       async signInWithGoogle() {
         const { error } = await supabase.auth.signInWithOAuth({

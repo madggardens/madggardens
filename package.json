@@ -7,6 +7,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "predev": "tsx scripts/provision-test-users.ts --environment local",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
@@ -29,7 +30,9 @@
     "db:test": "supabase test db",
     "db:setup": "npm run db:reset && npm run import:service-area",
     "import:service-area": "tsx scripts/import-service-area.ts",
-    "set-admin": "tsx scripts/set-admin.ts"
+    "set-admin": "tsx scripts/set-admin.ts",
+    "provision:test-users:local": "tsx scripts/provision-test-users.ts --environment local",
+    "provision:test-users:staging": "tsx scripts/provision-test-users.ts --environment staging"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.1",

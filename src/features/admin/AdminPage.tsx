@@ -2,18 +2,39 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { getAdminGardens, moderateGarden } from '../../api/client';
+import { getAdminGardens, getReviewableSuggestions, moderateGarden } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
+
+type AdminView = 'pending' | 'suggestions' | 'all';
+
+const moderationLabels = {
+  pendiente: 'Pendiente',
+  aprobado: 'Publicado',
+  rechazado: 'Rechazado',
+} as const;
 
 export function AdminPage() {
   const { session } = useAuth();
   const queryClient = useQueryClient();
+  const [view, setView] = useState<AdminView>('pending');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const gardens = useQuery({
+  const pendingGardens = useQuery({
     queryKey: ['admin-gardens', 'pendiente', session?.access_token],
     queryFn: () => getAdminGardens(session!.access_token),
-    enabled: Boolean(session?.access_token),
+    enabled: Boolean(session?.access_token) && view === 'pending',
+    retry: false,
+  });
+  const allGardens = useQuery({
+    queryKey: ['admin-gardens', 'all', session?.access_token],
+    queryFn: () => getAdminGardens(session!.access_token, 'all'),
+    enabled: Boolean(session?.access_token) && view === 'all',
+    retry: false,
+  });
+  const suggestions = useQuery({
+    queryKey: ['review-suggestions', session?.access_token],
+    queryFn: () => getReviewableSuggestions(session!.access_token),
+    enabled: Boolean(session?.access_token) && view === 'suggestions',
     retry: false,
   });
 
@@ -26,9 +47,11 @@ export function AdminPage() {
     setActiveId(id);
     try {
       await moderateGarden(id, input, session.access_token);
-      await queryClient.invalidateQueries({ queryKey: ['admin-gardens'] });
-      await queryClient.invalidateQueries({ queryKey: ['garden', id] });
-      await queryClient.invalidateQueries({ queryKey: ['gardens'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-gardens'] }),
+        queryClient.invalidateQueries({ queryKey: ['garden', id] }),
+        queryClient.invalidateQueries({ queryKey: ['gardens'] }),
+      ]);
     } catch (moderationError) {
       setError(
         moderationError instanceof Error
@@ -53,76 +76,162 @@ export function AdminPage() {
     if (reason) void applyModeration(id, { moderation: 'rechazado', rejectionReason: reason });
   }
 
+  const gardens = view === 'pending' ? pendingGardens : allGardens;
+
   return (
-    <main className="min-h-screen bg-stone-950 px-6 py-12 text-stone-100">
-      <section className="mx-auto max-w-4xl">
-        <Link className="text-sm text-lime-400" to="/cuenta">
+    <main className="min-h-screen bg-[#f4f7ed] px-6 py-12 text-[#193c2b]">
+      <section className="mx-auto max-w-5xl">
+        <Link className="text-sm font-semibold text-[#3e7b52]" to="/cuenta">
           ← Volver a la cuenta
         </Link>
-        <h1 className="mt-6 text-4xl font-semibold">Moderación</h1>
-        <p className="mt-3 text-stone-400">Propuestas pendientes de revisión y publicación.</p>
+        <h1 className="garden-display mt-6 text-4xl font-semibold">Administración</h1>
+        <p className="mt-3 text-[#687d6d]">
+          Modera propuestas, revisa sugerencias y gestiona los jardines publicados.
+        </p>
+
+        <nav className="mt-8 flex flex-wrap gap-2" aria-label="Secciones de administración">
+          {(
+            [
+              ['pending', 'Pendientes'],
+              ['suggestions', 'Sugerencias'],
+              ['all', 'Todos los jardines'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              aria-current={view === value ? 'page' : undefined}
+              className="rounded-full border border-[#b9ceb1] bg-white/80 px-4 py-2 text-sm font-semibold text-[#315642] aria-[current=page]:border-[#3e7b52] aria-[current=page]:bg-[#3e7b52] aria-[current=page]:text-white"
+              key={value}
+              onClick={() => setView(value)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
         {error && (
           <p
-            className="mt-6 rounded-xl border border-red-900 bg-red-950/60 p-4 text-red-200"
+            className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"
             role="alert"
           >
             {error}
           </p>
         )}
-        {gardens.isPending && (
-          <p className="mt-8" role="status">
-            Cargando cola…
-          </p>
-        )}
-        {gardens.isError && (
-          <p className="mt-8 text-red-300" role="alert">
-            No tienes permisos de administración o la cola no está disponible.
-          </p>
-        )}
-        {gardens.data?.data.length === 0 && (
-          <p className="mt-8 rounded-2xl border border-stone-800 bg-stone-900 p-6 text-stone-400">
-            No hay propuestas pendientes.
-          </p>
-        )}
-        {gardens.data && gardens.data.data.length > 0 && (
-          <ul className="mt-8 space-y-4">
-            {gardens.data.data.map((garden) => (
-              <li className="rounded-2xl border border-stone-800 bg-stone-900 p-6" key={garden.id}>
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-xl font-semibold">{garden.name}</h2>
-                    <p className="mt-1 text-sm text-stone-400">
-                      Enviada el {new Date(garden.createdAt).toLocaleDateString('es-ES')}
-                    </p>
-                    <Link
-                      className="mt-3 inline-flex text-sm font-semibold text-lime-400"
-                      to={`/gardens/${garden.id}`}
-                    >
-                      Revisar ficha →
-                    </Link>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      className="rounded-xl bg-lime-400 px-4 py-2 text-sm font-semibold text-stone-950 disabled:opacity-50"
-                      disabled={activeId !== null}
-                      onClick={() => handleApprove(garden.id)}
-                      type="button"
-                    >
-                      {activeId === garden.id ? 'Procesando…' : 'Aprobar'}
-                    </button>
-                    <button
-                      className="rounded-xl border border-red-900 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50"
-                      disabled={activeId !== null}
-                      onClick={() => handleReject(garden.id)}
-                      type="button"
-                    >
-                      Rechazar
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+
+        {view === 'suggestions' ? (
+          <section className="mt-8" aria-labelledby="suggestions-title">
+            <h2 className="text-2xl font-semibold" id="suggestions-title">
+              Sugerencias pendientes
+            </h2>
+            {suggestions.isPending && <p className="mt-5">Cargando sugerencias…</p>}
+            {suggestions.isError && (
+              <p className="mt-5 text-red-700" role="alert">
+                No tienes permisos de administración o la cola no está disponible.
+              </p>
+            )}
+            {suggestions.data?.data.length === 0 && (
+              <p className="garden-card mt-5 rounded-2xl p-6 text-[#687d6d]">
+                No hay sugerencias pendientes.
+              </p>
+            )}
+            {suggestions.data && suggestions.data.data.length > 0 && (
+              <ul className="mt-5 space-y-3">
+                {suggestions.data.data.map((suggestion) => (
+                  <li className="garden-card rounded-2xl p-5" key={suggestion.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h3 className="font-semibold">{suggestion.gardenName}</h3>
+                        <p className="mt-1 text-sm text-[#687d6d]">
+                          {suggestion.photoCount}{' '}
+                          {suggestion.photoCount === 1 ? 'fotografía nueva' : 'fotografías nuevas'}
+                        </p>
+                      </div>
+                      <Link
+                        className="rounded-xl bg-[#3e7b52] px-4 py-2 text-sm font-semibold text-white"
+                        to={`/suggestions/${suggestion.id}`}
+                      >
+                        Revisar sugerencia
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <section className="mt-8" aria-labelledby="gardens-admin-title">
+            <h2 className="text-2xl font-semibold" id="gardens-admin-title">
+              {view === 'pending' ? 'Propuestas pendientes' : 'Todos los jardines'}
+            </h2>
+            {gardens.isPending && <p className="mt-5">Cargando jardines…</p>}
+            {gardens.isError && (
+              <p className="mt-5 text-red-700" role="alert">
+                No tienes permisos de administración o el listado no está disponible.
+              </p>
+            )}
+            {gardens.data?.data.length === 0 && (
+              <p className="garden-card mt-5 rounded-2xl p-6 text-[#687d6d]">
+                {view === 'pending' ? 'No hay propuestas pendientes.' : 'No hay jardines.'}
+              </p>
+            )}
+            {gardens.data && gardens.data.data.length > 0 && (
+              <ul className="mt-5 space-y-3">
+                {gardens.data.data.map((garden) => (
+                  <li className="garden-card rounded-2xl p-5" key={garden.id}>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-semibold">{garden.name}</h3>
+                          <span className="rounded-full bg-[#e8f2e1] px-2.5 py-1 text-xs font-semibold text-[#3e6b4a]">
+                            {moderationLabels[garden.moderation]}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-[#687d6d]">
+                          Creado el {new Date(garden.createdAt).toLocaleDateString('es-ES')}
+                        </p>
+                        <Link
+                          className="mt-3 inline-flex text-sm font-semibold text-[#3e7b52]"
+                          state={{ from: 'admin' }}
+                          to={`/gardens/${garden.id}`}
+                        >
+                          Abrir ficha →
+                        </Link>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {view === 'pending' ? (
+                          <>
+                            <button
+                              className="rounded-xl bg-[#3e7b52] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                              disabled={activeId !== null}
+                              onClick={() => handleApprove(garden.id)}
+                              type="button"
+                            >
+                              {activeId === garden.id ? 'Procesando…' : 'Aprobar'}
+                            </button>
+                            <button
+                              className="rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                              disabled={activeId !== null}
+                              onClick={() => handleReject(garden.id)}
+                              type="button"
+                            >
+                              Rechazar
+                            </button>
+                          </>
+                        ) : (
+                          <Link
+                            className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-stone-950"
+                            to={`/admin/gardens/${garden.id}/edit`}
+                          >
+                            Modificar o eliminar
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
       </section>
     </main>

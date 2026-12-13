@@ -2,7 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { deleteAccount, getCurrentUser, getMyGardens } from '../../api/client';
+import {
+  deleteAccount,
+  getCurrentUser,
+  getMyGardens,
+  getMySuggestions,
+  getReviewableSuggestions,
+} from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from './useAuth';
 
@@ -20,6 +26,18 @@ export function AccountPage() {
   const gardens = useQuery({
     queryKey: ['my-gardens', session?.access_token],
     queryFn: () => getMyGardens(session!.access_token),
+    enabled: Boolean(session?.access_token),
+    retry: false,
+  });
+  const mySuggestions = useQuery({
+    queryKey: ['my-suggestions', session?.access_token],
+    queryFn: () => getMySuggestions(session!.access_token),
+    enabled: Boolean(session?.access_token),
+    retry: false,
+  });
+  const reviewSuggestions = useQuery({
+    queryKey: ['review-suggestions', session?.access_token],
+    queryFn: () => getReviewableSuggestions(session!.access_token),
     enabled: Boolean(session?.access_token),
     retry: false,
   });
@@ -136,6 +154,96 @@ export function AccountPage() {
                       to={`/gardens/${garden.id}`}
                     >
                       Ver y editar →
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mt-10" aria-labelledby="received-suggestions-title">
+          <h2 className="text-2xl font-semibold" id="received-suggestions-title">
+            Sugerencias recibidas
+          </h2>
+          {reviewSuggestions.isPending && <p className="mt-5 text-stone-400">Cargando…</p>}
+          {reviewSuggestions.isError && (
+            <p className="mt-5 text-red-300">No se han podido cargar las sugerencias.</p>
+          )}
+          {reviewSuggestions.data?.data.length === 0 && (
+            <p className="mt-5 rounded-2xl border border-stone-800 bg-stone-900 p-6 text-stone-400">
+              No tienes sugerencias pendientes de revisión.
+            </p>
+          )}
+          {reviewSuggestions.data && reviewSuggestions.data.data.length > 0 && (
+            <ul className="mt-5 space-y-3">
+              {reviewSuggestions.data.data.map((suggestion) => (
+                <li
+                  className="rounded-2xl border border-stone-800 bg-stone-900 p-5"
+                  key={suggestion.id}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-semibold">{suggestion.gardenName}</h3>
+                      <p className="mt-1 text-sm text-stone-400">
+                        {suggestion.photoCount}{' '}
+                        {suggestion.photoCount === 1 ? 'fotografía nueva' : 'fotografías nuevas'}
+                      </p>
+                    </div>
+                    <Link
+                      className="text-sm font-semibold text-lime-400"
+                      to={`/suggestions/${suggestion.id}`}
+                    >
+                      Revisar →
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mt-10" aria-labelledby="my-suggestions-title">
+          <h2 className="text-2xl font-semibold" id="my-suggestions-title">
+            Mis sugerencias
+          </h2>
+          {mySuggestions.isPending && <p className="mt-5 text-stone-400">Cargando…</p>}
+          {mySuggestions.isError && (
+            <p className="mt-5 text-red-300">No se han podido cargar tus sugerencias.</p>
+          )}
+          {mySuggestions.data?.data.length === 0 && (
+            <p className="mt-5 rounded-2xl border border-stone-800 bg-stone-900 p-6 text-stone-400">
+              Todavía no has enviado ninguna sugerencia.
+            </p>
+          )}
+          {mySuggestions.data && mySuggestions.data.data.length > 0 && (
+            <ul className="mt-5 space-y-3">
+              {mySuggestions.data.data.map((suggestion) => (
+                <li
+                  className="rounded-2xl border border-stone-800 bg-stone-900 p-5"
+                  key={suggestion.id}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <h3 className="font-semibold">{suggestion.gardenName}</h3>
+                      <p className="mt-1 text-sm text-stone-400">
+                        {suggestion.status === 'pendiente'
+                          ? 'Pendiente de revisión'
+                          : suggestion.status === 'procesando'
+                            ? 'Procesando fotografías'
+                            : suggestion.status === 'aprobada'
+                              ? 'Aprobada'
+                              : 'Rechazada'}
+                      </p>
+                      {suggestion.rejectionReason && (
+                        <p className="mt-2 text-sm text-red-300">{suggestion.rejectionReason}</p>
+                      )}
+                    </div>
+                    <Link
+                      className="text-sm font-semibold text-lime-400"
+                      to={`/suggestions/${suggestion.id}`}
+                    >
+                      Ver sugerencia →
                     </Link>
                   </div>
                 </li>

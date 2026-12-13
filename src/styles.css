@@ -9,7 +9,8 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color-scheme: dark;
+  color: #193c2b;
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -18,11 +19,166 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background: #f4f7ed;
 }
 
 :focus-visible {
-  outline: 3px solid #bef264;
+  outline: 3px solid #4f8b62;
   outline-offset: 3px;
+}
+
+/* Botanical theme -------------------------------------------------------- */
+
+.botanical-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% 4%, rgb(203 226 185 / 72%), transparent 23rem),
+    radial-gradient(circle at 94% 16%, rgb(232 218 162 / 42%), transparent 22rem),
+    linear-gradient(180deg, #f8faf2 0%, #f1f6e9 52%, #f8f6eb 100%);
+}
+
+.app-content {
+  position: relative;
+  z-index: 0;
+}
+
+/* Every route shares the shell artwork; page panels and controls remain opaque. */
+.botanical-shell .app-content > main.min-h-screen {
+  background-color: transparent;
+}
+
+.corner-branch {
+  position: absolute;
+  top: 5rem;
+  left: -12rem;
+  z-index: -1;
+  width: min(62vw, 52rem);
+  height: auto;
+  opacity: 0.16;
+  pointer-events: none;
+  filter: saturate(0.76) drop-shadow(0 8px 18px rgb(55 94 59 / 8%));
+}
+
+.bottom-garden {
+  position: absolute;
+  right: -2.5rem;
+  bottom: 0;
+  z-index: -1;
+  width: min(48vw, 39rem);
+  height: auto;
+  opacity: 0.16;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  filter: saturate(0.72) drop-shadow(0 -8px 20px rgb(55 94 59 / 8%));
+}
+
+@media (max-width: 640px) {
+  .corner-branch {
+    top: 5rem;
+    left: -9rem;
+    width: 31rem;
+    opacity: 0.12;
+  }
+
+  .bottom-garden {
+    right: -7rem;
+    width: 29rem;
+    opacity: 0.12;
+  }
+}
+
+.garden-display {
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.045em;
+}
+
+.garden-card {
+  border: 1px solid rgb(70 113 82 / 16%);
+  background: rgb(255 255 250 / 86%);
+  box-shadow: 0 22px 60px rgb(46 78 53 / 10%);
+  backdrop-filter: blur(12px);
+}
+
+.account-menu summary {
+  list-style: none;
+}
+
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-menu .menu-chevron {
+  display: inline-block;
+  transition: transform 160ms ease;
+}
+
+.account-menu[open] .menu-chevron {
+  transform: rotate(180deg);
+}
+
+.account-menu__panel {
+  animation: menu-in 140ms ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Keep the secondary routes aligned with the light botanical palette. */
+.bg-stone-950 {
+  background-color: #f4f7ed;
+}
+
+.bg-stone-900 {
+  background-color: #fffef8;
+}
+
+.text-stone-100 {
+  color: #193c2b;
+}
+
+.text-stone-200 {
+  color: #315642;
+}
+
+.text-stone-300 {
+  color: #4f6858;
+}
+
+.text-stone-400,
+.text-stone-500 {
+  color: #6b7c6f;
+}
+
+.border-stone-700 {
+  border-color: #bfd0b8;
+}
+
+.border-stone-800 {
+  border-color: #d7e3cf;
+}
+
+.text-lime-300,
+.text-lime-400 {
+  color: #34734b;
+}
+
+.bg-lime-400 {
+  background-color: #abd29c;
+}
+
+.shadow-black\/20 {
+  --tw-shadow-color: rgb(45 75 51 / 10%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -40,12 +196,34 @@ body {
   font-family: inherit;
 }
 
+.garden-map .leaflet-tile-pane {
+  filter: sepia(0.08) saturate(0.72) hue-rotate(-8deg) brightness(1.04) contrast(0.92);
+  opacity: 0.9;
+}
+
+.garden-map .leaflet-container {
+  background: #dfead2;
+  box-shadow: inset 0 0 0 1px rgb(56 105 67 / 18%);
+}
+
+.garden-map .marker-cluster-small,
+.garden-map .marker-cluster-medium,
+.garden-map .marker-cluster-large {
+  background: rgb(91 145 84 / 30%);
+}
+
+.garden-map .marker-cluster div {
+  background: #4f8755;
+  color: white;
+  font-weight: 700;
+}
+
 .garden-marker {
   align-items: center;
-  background: rgb(12 10 9 / 88%);
-  border: 2px solid currentColor;
+  background: #fffef8;
+  border: 3px solid currentColor;
   border-radius: 9999px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 45%);
+  box-shadow: 0 5px 18px rgb(31 70 43 / 28%);
   display: flex;
   justify-content: center;
 }
@@ -58,17 +236,27 @@ body {
 }
 
 .garden-marker--empty {
-  color: #a8a29e;
+  color: #8c9c87;
 }
 
 .garden-marker--progress {
-  color: #fbbf24;
+  color: #d5a642;
 }
 
 .garden-marker--planted {
-  color: #a3e635;
+  color: #79a955;
 }
 
 .garden-marker--lush {
-  color: #22c55e;
+  color: #2f7148;
+}
+
+.leaflet-control-zoom a {
+  border-color: #d7e3cf !important;
+  background: #fffef8 !important;
+  color: #234b34 !important;
+}
+
+.leaflet-control-attribution {
+  display: none !important;
 }

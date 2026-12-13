@@ -12,7 +12,7 @@ function renderLogin(overrides: Partial<AuthContextValue> = {}) {
     session: null,
     user: null,
     isLoading: false,
-    requestEmailLink: vi.fn().mockResolvedValue(undefined),
+    requestEmailLink: vi.fn().mockResolvedValue('email-sent'),
     signInWithGoogle: vi.fn().mockResolvedValue(undefined),
     signOut: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -46,7 +46,7 @@ describe('AuthPage', () => {
 
   it('requests a magic link without creating an unknown login user', async () => {
     const user = userEvent.setup();
-    const requestEmailLink = vi.fn().mockResolvedValue(undefined);
+    const requestEmailLink = vi.fn().mockResolvedValue('email-sent');
     renderLogin({ requestEmailLink });
 
     await user.type(screen.getByLabelText('Correo electrónico'), 'madrid@example.test');
@@ -54,6 +54,18 @@ describe('AuthPage', () => {
 
     expect(requestEmailLink).toHaveBeenCalledWith('madrid@example.test', false);
     expect(await screen.findByText(/Te hemos enviado un enlace/)).toBeInTheDocument();
+  });
+
+  it('does not claim that an email was sent after a direct test login', async () => {
+    const user = userEvent.setup();
+    const requestEmailLink = vi.fn().mockResolvedValue('signed-in');
+    renderLogin({ requestEmailLink });
+
+    await user.type(screen.getByLabelText('Correo electrónico'), 'admin@test.com');
+    await user.click(screen.getByRole('button', { name: 'Enviar enlace por correo' }));
+
+    expect(requestEmailLink).toHaveBeenCalledWith('admin@test.com', false);
+    expect(screen.queryByText(/Te hemos enviado un enlace/)).not.toBeInTheDocument();
   });
 
   it('starts Google OAuth from its dedicated button', async () => {

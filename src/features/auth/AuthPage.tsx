@@ -57,12 +57,14 @@ export function AuthPage({ mode }: AuthPageProps) {
     }
 
     try {
-      await requestEmailLink(email, !isLogin);
-      setNotice(
-        isLogin
-          ? 'Te hemos enviado un enlace para iniciar sesión. Revisa tu correo.'
-          : 'Te hemos enviado un enlace para crear la cuenta. Revisa tu correo.',
-      );
+      const result = await requestEmailLink(email, !isLogin);
+      if (result === 'email-sent') {
+        setNotice(
+          isLogin
+            ? 'Te hemos enviado un enlace para iniciar sesión. Revisa tu correo.'
+            : 'Te hemos enviado un enlace para crear la cuenta. Revisa tu correo.',
+        );
+      }
     } catch (error) {
       setFormError(authErrorMessage(error));
     }

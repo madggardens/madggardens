@@ -10,8 +10,16 @@ import { ConnectivityBanner } from './features/connectivity/ConnectivityBanner';
 const AccountPage = lazy(() =>
   import('./features/auth/AccountPage').then((module) => ({ default: module.AccountPage })),
 );
+const AboutPage = lazy(() =>
+  import('./features/about/AboutPage').then((module) => ({ default: module.AboutPage })),
+);
 const AdminPage = lazy(() =>
   import('./features/admin/AdminPage').then((module) => ({ default: module.AdminPage })),
+);
+const AdminGardenEditPage = lazy(() =>
+  import('./features/admin/AdminGardenEditPage').then((module) => ({
+    default: module.AdminGardenEditPage,
+  })),
 );
 const AuthPage = lazy(() =>
   import('./features/auth/AuthPage').then((module) => ({ default: module.AuthPage })),
@@ -24,6 +32,16 @@ const CreateGardenPage = lazy(() =>
 const EditGardenPage = lazy(() =>
   import('./features/gardens/EditGardenPage').then((module) => ({
     default: module.EditGardenPage,
+  })),
+);
+const GardenSuggestionPage = lazy(() =>
+  import('./features/gardens/GardenSuggestionPage').then((module) => ({
+    default: module.GardenSuggestionPage,
+  })),
+);
+const SuggestionDetailPage = lazy(() =>
+  import('./features/gardens/SuggestionDetailPage').then((module) => ({
+    default: module.SuggestionDetailPage,
   })),
 );
 const GardenDetailPage = lazy(() =>
@@ -57,71 +75,110 @@ function HomePage() {
   const status = health.isPending
     ? 'Comprobando API…'
     : health.isError
-      ? 'API no disponible'
-      : 'API conectada';
+      ? 'App inactiva'
+      : 'App activa';
 
   return (
-    <main className="min-h-screen bg-stone-950 text-stone-100">
-      <section className="mx-auto max-w-7xl px-6 pt-12">
-        <p className="text-sm font-semibold uppercase tracking-[0.24em] text-lime-400">
-          Madrid · MVP
-        </p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">
-          Guerrilla Gardens
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-stone-300">
-          Descubre los jardines urbanos comunitarios aprobados dentro del municipio de Madrid.
-        </p>
+    <main className="min-h-screen text-[#193c2b]">
+      <header className="sticky top-0 z-[900] border-b border-[#cbdcc4]/80 bg-[#f8faf2]/90 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link className="group flex items-center gap-3" to="/">
+            <img
+              alt=""
+              aria-hidden="true"
+              className="h-11 w-11 rounded-xl object-cover shadow-sm transition group-hover:rotate-3"
+              src="/guerrilla-gardens-logo-simple.png"
+            />
+            <span>
+              <h1 className="garden-display whitespace-nowrap text-xl font-semibold leading-none text-[#183e2a] sm:text-2xl">
+                Guerrilla <span className="text-[#5d8e53]">Gardens</span>
+              </h1>
+              <span className="mt-1 block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.11em] text-[#728373] sm:text-xs sm:tracking-[0.16em]">
+                Jardines urbanos de Madrid
+              </span>
+            </span>
+          </Link>
 
-        <div
-          className="mt-10 inline-flex items-center gap-3 rounded-full border border-stone-700 bg-stone-900 px-4 py-2"
-          role="status"
-          aria-live="polite"
-        >
-          <span
-            className={`h-2.5 w-2.5 rounded-full ${health.isSuccess ? 'bg-lime-400' : 'bg-amber-400'}`}
-            aria-hidden="true"
-          />
-          <span className="text-sm text-stone-200">{status}</span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div
+              className="hidden items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold text-[#587060] sm:inline-flex"
+              role="status"
+              aria-live="polite"
+              title={status}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${health.isSuccess ? 'bg-[#5c9a65]' : 'bg-amber-400'}`}
+                aria-hidden="true"
+              />
+              {status}
+            </div>
+
+            <details className="account-menu relative">
+              <summary className="flex cursor-pointer items-center gap-2 rounded-full border border-[#b9ceb1] bg-white/80 px-4 py-2.5 text-sm font-bold text-[#28563b] shadow-sm transition hover:border-[#83a77b] hover:bg-white">
+                <span aria-hidden="true">☰</span>
+                Menú
+                <span className="menu-chevron text-xs" aria-hidden="true">
+                  ▾
+                </span>
+              </summary>
+              <nav
+                className="account-menu__panel absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl border border-[#d2e0cc] bg-[#fffef9] p-2 shadow-2xl shadow-[#294a31]/15"
+                aria-label="Menú principal"
+              >
+                <Link
+                  className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold text-[#315642] transition hover:bg-[#f1f5eb]"
+                  to="/que-es"
+                >
+                  ¿Qué es Guerrilla Gardens?
+                </Link>
+                <div className="my-2 border-t border-[#e1eadc]" />
+                <p className="px-3 pb-2 pt-2 text-xs font-bold uppercase tracking-[0.16em] text-[#7a897b]">
+                  {user ? 'Tu espacio' : 'Participa'}
+                </p>
+                {!isLoading && user ? (
+                  <>
+                    <Link
+                      aria-label="Proponer un jardín"
+                      className="flex items-center gap-3 rounded-xl bg-[#e8f2e1] px-3 py-3 font-semibold text-[#28563b] transition hover:bg-[#dcebd2]"
+                      to="/gardens/new"
+                    >
+                      <span aria-hidden="true">＋</span> Proponer jardín
+                    </Link>
+                    <Link
+                      aria-label="Abrir mi cuenta"
+                      className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-[#456250] transition hover:bg-[#f1f5eb]"
+                      to="/cuenta"
+                    >
+                      <span aria-hidden="true">♙</span> Mi cuenta
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      aria-label="Iniciar sesión"
+                      className="flex items-center gap-3 rounded-xl bg-[#3e7b52] px-3 py-3 font-semibold text-white transition hover:bg-[#326b45]"
+                      to="/acceso"
+                    >
+                      <span aria-hidden="true">→</span> Iniciar sesión
+                    </Link>
+                    <Link
+                      aria-label="Crear una cuenta"
+                      className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 font-medium text-[#456250] transition hover:bg-[#f1f5eb]"
+                      to="/registro"
+                    >
+                      <span aria-hidden="true">＋</span> Crear cuenta
+                    </Link>
+                  </>
+                )}
+              </nav>
+            </details>
+          </div>
         </div>
+      </header>
 
-        <nav className="mt-10 flex flex-wrap gap-3" aria-label="Cuenta">
-          {!isLoading && user ? (
-            <>
-              <Link
-                className="rounded-xl bg-lime-400 px-5 py-3 font-semibold text-stone-950 hover:bg-lime-300"
-                to="/gardens/new"
-              >
-                Proponer jardín
-              </Link>
-              <Link
-                className="rounded-xl border border-stone-700 px-5 py-3 font-semibold text-stone-100 hover:border-stone-500"
-                to="/cuenta"
-              >
-                Ver mi cuenta
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                className="rounded-xl bg-lime-400 px-5 py-3 font-semibold text-stone-950 hover:bg-lime-300"
-                to="/acceso"
-              >
-                Iniciar sesión
-              </Link>
-              <Link
-                className="rounded-xl border border-stone-700 px-5 py-3 font-semibold text-stone-100 hover:border-stone-500"
-                to="/registro"
-              >
-                Crear cuenta
-              </Link>
-            </>
-          )}
-        </nav>
-      </section>
       <Suspense
         fallback={
-          <p className="px-6 py-12 text-stone-400" role="status">
+          <p className="px-6 py-12 text-[#687d6d]" role="status">
             Cargando mapa…
           </p>
         }
@@ -134,55 +191,84 @@ function HomePage() {
 
 export function App() {
   return (
-    <>
-      <ConnectivityBanner />
-      <Suspense
-        fallback={
-          <main className="grid min-h-screen place-items-center bg-stone-950 text-stone-300">
-            <p role="status">Cargando…</p>
-          </main>
-        }
-      >
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/acceso" element={<AuthPage mode="login" />} />
-          <Route path="/registro" element={<AuthPage mode="register" />} />
-          <Route path="/gardens/:id" element={<GardenDetailPage />} />
-          <Route
-            path="/gardens/:id/edit"
-            element={
-              <RequireAuth>
-                <EditGardenPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/gardens/new"
-            element={
-              <RequireAuth>
-                <CreateGardenPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/cuenta"
-            element={
-              <RequireAuth>
-                <AccountPage />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <RequireAuth>
-                <AdminPage />
-              </RequireAuth>
-            }
-          />
-          <Route path="*" element={<HomePage />} />
-        </Routes>
-      </Suspense>
-    </>
+    <div className="botanical-shell min-h-screen">
+      <img alt="" aria-hidden="true" className="corner-branch" src="/olive-branch.svg" />
+      <img alt="" aria-hidden="true" className="bottom-garden" src="/bottom-garden.svg" />
+      <div className="app-content min-h-screen">
+        <ConnectivityBanner />
+        <Suspense
+          fallback={
+            <main className="grid min-h-screen place-items-center text-stone-300">
+              <p role="status">Cargando…</p>
+            </main>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/acceso" element={<AuthPage mode="login" />} />
+            <Route path="/registro" element={<AuthPage mode="register" />} />
+            <Route path="/que-es" element={<AboutPage />} />
+            <Route path="/gardens/:id" element={<GardenDetailPage />} />
+            <Route
+              path="/gardens/:id/edit"
+              element={
+                <RequireAuth>
+                  <EditGardenPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/gardens/:id/suggest"
+              element={
+                <RequireAuth>
+                  <GardenSuggestionPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/suggestions/:id"
+              element={
+                <RequireAuth>
+                  <SuggestionDetailPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/gardens/new"
+              element={
+                <RequireAuth>
+                  <CreateGardenPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/cuenta"
+              element={
+                <RequireAuth>
+                  <AccountPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <RequireAuth>
+                  <AdminPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/gardens/:id/edit"
+              element={
+                <RequireAuth>
+                  <AdminGardenEditPage />
+                </RequireAuth>
+              }
+            />
+            <Route path="*" element={<HomePage />} />
+          </Routes>
+        </Suspense>
+      </div>
+    </div>
   );
 }

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const MAX_GARDEN_PHOTOS = 50;
+export const MAX_SUGGESTION_PHOTOS = 5;
+
 export const gardenStatusSchema = z.enum(['vacio', 'en_proceso', 'plantado', 'exuberante']);
 export const moderationStatusSchema = z.enum(['pendiente', 'aprobado', 'rechazado']);
 
@@ -29,6 +32,7 @@ export const gardenPhotoSchema = z.object({
   id: z.uuid(),
   url: z.url(),
   thumbnailUrl: z.url(),
+  takenOn: z.iso.date(),
 });
 
 export const gardenDetailSchema = z.object({
@@ -41,6 +45,7 @@ export const gardenDetailSchema = z.object({
   rejectionReason: z.string().nullable(),
   photos: z.array(gardenPhotoSchema),
   isOwner: z.boolean(),
+  isAdmin: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -86,6 +91,7 @@ export const signUploadRequestSchema = z
       .int()
       .min(1)
       .max(10 * 1024 * 1024),
+    takenOn: z.iso.date().optional(),
   })
   .strict();
 
@@ -141,6 +147,71 @@ export const adminGardenListRequestSchema = z.object({
   cursor: z.string().optional(),
 });
 
+export const adminUpdateGardenRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    location: geoPointSchema.optional(),
+    status: gardenStatusSchema.optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'Envía al menos un campo para actualizar.');
+
+export const suggestionStatusSchema = z.enum(['pendiente', 'procesando', 'aprobada', 'rechazada']);
+
+export const createGardenSuggestionRequestSchema = z
+  .object({
+    description: z.string().trim().max(2000).nullable().optional(),
+    photoIds: z.array(z.uuid()).max(MAX_SUGGESTION_PHOTOS).default([]),
+  })
+  .strict()
+  .refine(
+    (value) => 'description' in value || value.photoIds.length > 0,
+    'Incluye una descripción o alguna fotografía.',
+  );
+
+export const gardenSuggestionSummarySchema = z.object({
+  id: z.uuid(),
+  gardenId: z.uuid(),
+  gardenName: z.string(),
+  status: suggestionStatusSchema,
+  rejectionReason: z.string().nullable().optional(),
+  photoCount: z.number().int().min(0).max(5),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const gardenSuggestionListResponseSchema = z.object({
+  data: z.array(gardenSuggestionSummarySchema),
+});
+
+export const gardenSuggestionDetailSchema = gardenSuggestionSummarySchema.extend({
+  currentDescription: z.string().nullable(),
+  proposedDescription: z.string().nullable(),
+  descriptionPresent: z.boolean(),
+  submittedBy: z.uuid().nullable(),
+  canReview: z.boolean(),
+  photos: z.array(gardenPhotoSchema),
+});
+
+export const gardenSuggestionDetailResponseSchema = z.object({
+  data: gardenSuggestionDetailSchema,
+});
+
+export const createGardenSuggestionResponseSchema = z.object({
+  data: z.object({ id: z.uuid() }),
+});
+
+export const moderateGardenSuggestionRequestSchema = z.discriminatedUnion('moderation', [
+  z.object({ moderation: z.literal('aprobada') }).strict(),
+  z
+    .object({
+      moderation: z.literal('rechazada'),
+      rejectionReason: z.string().trim().min(1).max(500),
+    })
+    .strict(),
+]);
+
 export const moderateGardenRequestSchema = z.discriminatedUnion('moderation', [
   z.object({ moderation: z.literal('aprobado') }).strict(),
   z
@@ -166,3 +237,12 @@ export type OwnerGardenSummary = z.infer<typeof ownerGardenSummarySchema>;
 export type OwnerGardenListResponse = z.infer<typeof ownerGardenListResponseSchema>;
 export type UpdateGardenRequest = z.infer<typeof updateGardenRequestSchema>;
 export type ModerateGardenRequest = z.infer<typeof moderateGardenRequestSchema>;
+export type AdminUpdateGardenRequest = z.infer<typeof adminUpdateGardenRequestSchema>;
+export type GardenSuggestionStatus = z.infer<typeof suggestionStatusSchema>;
+export type CreateGardenSuggestionRequest = z.infer<typeof createGardenSuggestionRequestSchema>;
+export type GardenSuggestionSummary = z.infer<typeof gardenSuggestionSummarySchema>;
+export type GardenSuggestionListResponse = z.infer<typeof gardenSuggestionListResponseSchema>;
+export type GardenSuggestionDetail = z.infer<typeof gardenSuggestionDetailSchema>;
+export type GardenSuggestionDetailResponse = z.infer<typeof gardenSuggestionDetailResponseSchema>;
+export type CreateGardenSuggestionResponse = z.infer<typeof createGardenSuggestionResponseSchema>;
+export type ModerateGardenSuggestionRequest = z.infer<typeof moderateGardenSuggestionRequestSchema>;
