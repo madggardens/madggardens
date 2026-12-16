@@ -2,16 +2,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapCreditsLink } from '../map/MapCreditsLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import type { GardenDetail, GardenStatus } from '../../../shared/contracts/gardens';
+import type { GardenDetail, GardenNeed, GardenStatus } from '../../../shared/contracts/gardens';
 import { deleteGarden, getGarden, signGardenUpload, updateGarden } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
 import { mapAttribution, mapTileUrl } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
-import { suggestedPhotoDate, todayInputDate } from './photo-dates';
+import { GardenNeedsSelector } from './GardenNeedsSelector';
+import { PhotoPicker } from './PhotoPicker';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -33,6 +35,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
   const [name, setName] = useState(garden.name);
   const [description, setDescription] = useState(garden.description ?? '');
   const [status, setStatus] = useState<GardenStatus>(garden.status);
+  const [needs, setNeeds] = useState<GardenNeed[]>(garden.needs);
   const [location, setLocation] = useState<Coordinates>(garden.location.coordinates);
   const [replacementFiles, setReplacementFiles] = useState<File[]>([]);
   const [replacementDates, setReplacementDates] = useState<string[]>([]);
@@ -120,6 +123,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
           name,
           description: description.trim() || null,
           status,
+          needs,
           location: { type: 'Point', coordinates: location },
           ...(photoIds.length > 0 ? { photoIds } : {}),
         },
@@ -195,6 +199,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
           <option value="exuberante">Exuberante</option>
         </select>
       </label>
+      <GardenNeedsSelector onChange={setNeeds} value={needs} />
       <fieldset ref={locationFieldRef} tabIndex={-1}>
         <legend className="text-sm font-medium">Ubicación</legend>
         <p className="mt-1 text-sm text-stone-400">
@@ -202,10 +207,11 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
         </p>
         <div
           aria-label="Cambiar ubicación del jardín"
-          className="mt-3 h-80 overflow-hidden rounded-2xl border border-stone-700"
+          className="relative mt-3 h-80 overflow-hidden rounded-2xl border border-stone-700"
           role="region"
         >
           <MapContainer
+            attributionControl={false}
             center={[location[1], location[0]]}
             className="h-full w-full"
             scrollWheelZoom
@@ -214,6 +220,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
             <TileLayer attribution={mapAttribution} url={mapTileUrl} />
             <LocationEditor onChange={setLocation} value={location} />
           </MapContainer>
+          <MapCreditsLink />
         </div>
         <p
           className={`mt-2 text-sm ${isWithinMadridBoundingBox(location) ? 'text-lime-300' : 'text-amber-300'}`}
@@ -224,61 +231,20 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
             : 'Ubicación fuera del área aproximada de Madrid.'}
         </p>
       </fieldset>
-      <div className="block">
-        <span className="text-sm font-medium">Sustituir fotografías (opcional)</span>
-        <input
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="Sustituir fotografías (opcional)"
-          className="mt-2 block w-full text-sm"
-          multiple
-          onChange={(event) => {
-            const selected = Array.from(event.target.files ?? []);
-            setReplacementFiles(selected);
-            setReplacementDates(selected.map(suggestedPhotoDate));
-          }}
-          ref={fileInputRef}
-          type="file"
-        />
-        <span className="mt-2 block text-xs text-stone-400">
-          Si seleccionas archivos, reemplazarán todas las fotografías actuales. Máximo 5 archivos de
-          10 MiB.
-        </span>
-        {replacementFiles.length > 0 && (
-          <div className="mt-4 space-y-3">
-            <p className="text-sm text-lime-300" role="status">
-              {replacementFiles.length}{' '}
-              {replacementFiles.length === 1
-                ? 'fotografía seleccionada'
-                : 'fotografías seleccionadas'}
-              .
-            </p>
-            {replacementFiles.map((file, index) => (
-              <label
-                className="grid gap-1 text-sm sm:grid-cols-[1fr_auto] sm:items-center"
-                key={`${file.name}-${file.lastModified}`}
-              >
-                <span className="truncate text-stone-300">{file.name}</span>
-                <input
-                  aria-label={`Fecha de ${file.name}`}
-                  className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2"
-                  max={todayInputDate()}
-                  min="1900-01-01"
-                  onChange={(event) =>
-                    setReplacementDates((current) =>
-                      current.map((date, dateIndex) =>
-                        dateIndex === index ? event.target.value : date,
-                      ),
-                    )
-                  }
-                  required
-                  type="date"
-                  value={replacementDates[index] ?? ''}
-                />
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+      <PhotoPicker
+        dates={replacementDates}
+        files={replacementFiles}
+        helperText="Si añades archivos, reemplazarán todas las fotografías actuales. Máximo 5 archivos de 10 MiB."
+        inputLabel="Sustituir fotografías (opcional)"
+        label="Sustituir fotografías (opcional)"
+        max={5}
+        onChange={(nextFiles, nextDates) => {
+          setReplacementFiles(nextFiles);
+          setReplacementDates(nextDates);
+        }}
+        ref={fileInputRef}
+        theme="dark"
+      />
       <p className="rounded-xl border border-amber-900/70 bg-amber-950/30 p-4 text-sm text-amber-200">
         Al guardar, la propuesta volverá a estar pendiente de revisión y sus fotografías dejarán de
         ser públicas hasta una nueva aprobación.

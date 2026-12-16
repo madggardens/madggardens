@@ -1,0 +1,14 @@
+.site-footer {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(135deg, #173b2a, #28563b 62%, #315f42);
+  color: white;
+}
+
+.footer-credit-link {
+  color: #e7f2e5;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: #709b77;
+  text-underline-offset: 3px;
+}

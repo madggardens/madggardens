@@ -2,9 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { getGarden, moderateGarden } from '../../api/client';
+import { getGarden, getGardenWeather, moderateGarden } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
 import { GardenDetailCard } from './GardenDetailCard';
+import { GardenWeather } from './GardenWeather';
+import { GardenComments } from '../gardens/GardenComments';
 
 export function GardenDetailPage() {
   const { id = '' } = useParams();
@@ -21,8 +23,16 @@ export function GardenDetailPage() {
     location.state.from === 'admin';
   const garden = useQuery({
     queryKey: ['garden', id, session?.access_token],
-    queryFn: ({ signal }) => getGarden(id, { accessToken: session?.access_token, signal }),
+    queryFn: ({ signal }) => getGarden(id, { accessToken: session!.access_token, signal }),
+    enabled: Boolean(session?.access_token),
     retry: false,
+  });
+  const weather = useQuery({
+    queryKey: ['garden-weather', id],
+    queryFn: ({ signal }) => getGardenWeather(id, session!.access_token, signal),
+    enabled: Boolean(garden.data && session?.access_token),
+    staleTime: 15 * 60 * 1000,
+    retry: 1,
   });
 
   async function moderate(
@@ -62,7 +72,7 @@ export function GardenDetailPage() {
 
   return (
     <main className="min-h-screen bg-stone-950 px-6 py-12 text-stone-100">
-      <section className="mx-auto max-w-3xl">
+      <section className="mx-auto max-w-6xl">
         {cameFromAdmin ? (
           <button
             className="text-sm font-semibold text-lime-400 hover:text-lime-300"
@@ -89,6 +99,12 @@ export function GardenDetailPage() {
           {garden.data && (
             <>
               <GardenDetailCard canSuggest={Boolean(session)} garden={garden.data.data} />
+              <GardenWeather
+                forecast={weather.data}
+                isError={weather.isError}
+                isPending={weather.isPending}
+              />
+              {garden.data.data.moderation === 'aprobado' && <GardenComments gardenId={id} />}
               {moderationError && (
                 <p
                   className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"

@@ -5,7 +5,30 @@ import {
   deleteAccountResponseSchema,
 } from '../../shared/contracts/auth';
 import type { CurrentUserResponse, DeleteAccountResponse } from '../../shared/contracts/auth';
+import {
+  createGardenCommentResponseSchema,
+  gardenCommentListResponseSchema,
+  moderateCommentReportResponseSchema,
+  profileResponseSchema,
+  reportedCommentListResponseSchema,
+  reportCommentResponseSchema,
+} from '../../shared/contracts/comments';
+import type {
+  CreateGardenCommentRequest,
+  CreateGardenCommentResponse,
+  GardenCommentListResponse,
+  ModerateCommentReportRequest,
+  ModerateCommentReportResponse,
+  ProfileResponse,
+  ReportedCommentListResponse,
+  ReportCommentResponse,
+  UpdateProfileRequest,
+} from '../../shared/contracts/comments';
 import { apiErrorResponseSchema } from '../../shared/contracts/errors';
+import {
+  weatherForecastResponseSchema,
+  type WeatherForecastResponse,
+} from '../../shared/contracts/weather';
 import {
   createGardenResponseSchema,
   gardenDetailResponseSchema,
@@ -18,6 +41,7 @@ import {
   createGardenSuggestionResponseSchema,
   gardenSuggestionDetailResponseSchema,
   gardenSuggestionListResponseSchema,
+  plantSearchResponseSchema,
 } from '../../shared/contracts/gardens';
 import type {
   CreateGardenRequest,
@@ -36,6 +60,7 @@ import type {
   GardenSuggestionDetailResponse,
   GardenSuggestionListResponse,
   ModerateGardenSuggestionRequest,
+  PlantSearchResponse,
 } from '../../shared/contracts/gardens';
 
 export class ApiClientError extends Error {
@@ -48,6 +73,11 @@ export class ApiClientError extends Error {
     super(message);
     this.name = 'ApiClientError';
   }
+}
+
+export function searchPlants(query: string, signal?: AbortSignal): Promise<PlantSearchResponse> {
+  const search = new URLSearchParams({ q: query });
+  return apiRequest(`/api/plants?${search}`, plantSearchResponseSchema, { signal });
 }
 
 type ApiRequestOptions = {
@@ -131,7 +161,72 @@ export function deleteAccount(accessToken: string): Promise<DeleteAccountRespons
   });
 }
 
+export function updateProfile(
+  input: UpdateProfileRequest,
+  accessToken: string,
+): Promise<ProfileResponse> {
+  return apiRequest('/api/me/profile', profileResponseSchema, {
+    accessToken,
+    body: input,
+    method: 'PATCH',
+  });
+}
+
+export function getGardenComments(
+  gardenId: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<GardenCommentListResponse> {
+  return apiRequest(
+    `/api/gardens/${encodeURIComponent(gardenId)}/comments`,
+    gardenCommentListResponseSchema,
+    { accessToken, signal },
+  );
+}
+
+export function createGardenComment(
+  gardenId: string,
+  input: CreateGardenCommentRequest,
+  accessToken: string,
+): Promise<CreateGardenCommentResponse> {
+  return apiRequest(
+    `/api/gardens/${encodeURIComponent(gardenId)}/comments`,
+    createGardenCommentResponseSchema,
+    { accessToken, body: input, method: 'POST' },
+  );
+}
+
+export function reportGardenComment(
+  commentId: string,
+  accessToken: string,
+): Promise<ReportCommentResponse> {
+  return apiRequest(
+    `/api/comments/${encodeURIComponent(commentId)}/reports`,
+    reportCommentResponseSchema,
+    { accessToken, body: {}, method: 'POST' },
+  );
+}
+
+export function getReportedComments(accessToken: string): Promise<ReportedCommentListResponse> {
+  return apiRequest('/api/admin/comment-reports', reportedCommentListResponseSchema, {
+    accessToken,
+  });
+}
+
+export function moderateCommentReport(
+  commentId: string,
+  input: ModerateCommentReportRequest,
+  accessToken: string,
+): Promise<ModerateCommentReportResponse> {
+  return apiRequest(
+    `/api/admin/comment-reports/${encodeURIComponent(commentId)}`,
+    moderateCommentReportResponseSchema,
+    { accessToken, body: input, method: 'PATCH' },
+  );
+}
+
 export type GardenListParameters = {
+  accessToken: string;
   bounds: [number, number, number, number];
   status?: GardenStatus;
   limit?: number;
@@ -140,6 +235,7 @@ export type GardenListParameters = {
 };
 
 export function getGardens({
+  accessToken,
   bounds,
   status,
   limit = 500,
@@ -153,14 +249,26 @@ export function getGardens({
   if (status) search.set('status', status);
   if (cursor) search.set('cursor', cursor);
 
-  return apiRequest(`/api/gardens?${search}`, gardenListResponseSchema, { signal });
+  return apiRequest(`/api/gardens?${search}`, gardenListResponseSchema, { accessToken, signal });
 }
 
 export function getGarden(
   id: string,
-  options: { accessToken?: string; signal?: AbortSignal } = {},
+  options: { accessToken: string; signal?: AbortSignal },
 ): Promise<GardenDetailResponse> {
   return apiRequest(`/api/gardens/${encodeURIComponent(id)}`, gardenDetailResponseSchema, options);
+}
+
+export function getGardenWeather(
+  id: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<WeatherForecastResponse> {
+  return apiRequest(
+    `/api/gardens/${encodeURIComponent(id)}/weather`,
+    weatherForecastResponseSchema,
+    { accessToken, signal },
+  );
 }
 
 export function getMyGardens(

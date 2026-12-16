@@ -6,6 +6,7 @@ export const apiUserSchema = z.object({
   id: z.uuid(),
   email: z.email().nullable(),
   role: appRoleSchema,
+  nickname: z.string().nullable().default(null),
 });
 
 export const currentUserResponseSchema = z.object({
@@ -17,6 +18,8 @@ export const deleteAccountResponseSchema = z.object({
 });
 
 export type AppRole = z.infer<typeof appRoleSchema>;
-export type ApiUser = z.infer<typeof apiUserSchema>;
+export type ApiUser = Omit<z.infer<typeof apiUserSchema>, 'nickname'> & {
+  nickname?: string | null;
+};
 export type CurrentUserResponse = z.infer<typeof currentUserResponseSchema>;
 export type DeleteAccountResponse = z.infer<typeof deleteAccountResponseSchema>;

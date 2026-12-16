@@ -33,6 +33,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const isOnline = useOnlineStatus();
   const [formError, setFormError] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const isLogin = mode === 'login';
   const {
     register,
@@ -44,7 +45,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   });
 
   if (!isLoading && user) {
-    return <Navigate to="/cuenta" replace />;
+    return <Navigate to="/" replace />;
   }
 
   const onSubmit = handleSubmit(async ({ email }) => {
@@ -76,10 +77,13 @@ export function AuthPage({ mode }: AuthPageProps) {
       setFormError('Recupera la conexión para continuar con Google.');
       return;
     }
+    setIsGoogleSubmitting(true);
     try {
       await signInWithGoogle();
     } catch (error) {
       setFormError(authErrorMessage(error));
+    } finally {
+      setIsGoogleSubmitting(false);
     }
   }
 
@@ -146,12 +150,43 @@ export function AuthPage({ mode }: AuthPageProps) {
         </div>
 
         <button
-          className="w-full rounded-xl border border-stone-700 px-4 py-3 font-semibold text-stone-100 transition hover:border-stone-500 disabled:opacity-60"
-          disabled={isSubmitting || isLoading || !isOnline}
+          aria-busy={isGoogleSubmitting}
+          className="group flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#cbdcc4] bg-[#fffef9] px-4 py-3 font-semibold text-[#28563b] shadow-sm transition hover:border-[#83a77b] hover:bg-[#f4f8ef] disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isSubmitting || isLoading || isGoogleSubmitting || !isOnline}
           onClick={() => void handleGoogleSignIn()}
           type="button"
         >
-          Continuar con Google
+          {isGoogleSubmitting ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="h-5 w-5 animate-spin rounded-full border-2 border-[#bfd2b8] border-t-[#3e7b52]"
+              />
+              Conectando con Google…
+            </>
+          ) : (
+            <>
+              <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24">
+                <path
+                  d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.55h3.24c1.9-1.75 2.98-4.33 2.98-7.42Z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 22c2.7 0 4.98-.9 6.63-2.35l-3.24-2.55c-.9.6-2.05.96-3.39.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.63A10 10 0 0 0 12 22Z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M6.39 13.93A6.02 6.02 0 0 1 6.07 12c0-.67.12-1.32.32-1.93V7.44H3.04A10 10 0 0 0 2 12c0 1.64.39 3.2 1.04 4.56l3.35-2.63Z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.94c1.47 0 2.79.5 3.82 1.5l2.88-2.88A9.65 9.65 0 0 0 12 2a10 10 0 0 0-8.96 5.44l3.35 2.63C7.18 7.7 9.39 5.94 12 5.94Z"
+                  fill="#EA4335"
+                />
+              </svg>
+              Continuar con Google
+            </>
+          )}
         </button>
 
         <p className="mt-6 text-center text-sm text-stone-400">

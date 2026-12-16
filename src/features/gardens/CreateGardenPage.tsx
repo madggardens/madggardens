@@ -1,16 +1,24 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapCreditsLink } from '../map/MapCreditsLink';
 import { Link, useNavigate } from 'react-router-dom';
 
-import type { GardenStatus } from '../../../shared/contracts/gardens';
+import {
+  MAX_GARDEN_PLANTS,
+  type GardenNeed,
+  type GardenPlant,
+  type GardenStatus,
+} from '../../../shared/contracts/gardens';
 import { createGarden, signGardenUpload } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
 import { mapAttribution, mapMaxNativeZoom, mapTileUrl, madridCentre } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
-import { suggestedPhotoDate, todayInputDate } from './photo-dates';
+import { PlantSelector } from './PlantSelector';
+import { GardenNeedsSelector } from './GardenNeedsSelector';
+import { PhotoPicker } from './PhotoPicker';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -39,6 +47,8 @@ export function CreateGardenPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<GardenStatus>('vacio');
+  const [plants, setPlants] = useState<GardenPlant[]>([]);
+  const [needs, setNeeds] = useState<GardenNeed[]>([]);
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [photoDates, setPhotoDates] = useState<string[]>([]);
@@ -104,6 +114,8 @@ export function CreateGardenPage() {
         name,
         description,
         status,
+        plants,
+        needs,
         location,
         files: files.map(({ name: fileName, size, type, lastModified }) => ({
           fileName,
@@ -150,6 +162,8 @@ export function CreateGardenPage() {
           location: { type: 'Point', coordinates: location },
           status,
           photoIds: prepared.photoIds,
+          plants,
+          needs,
         },
         session.access_token,
         prepared.idempotencyKey,
@@ -212,6 +226,10 @@ export function CreateGardenPage() {
             </select>
           </label>
 
+          <PlantSelector max={MAX_GARDEN_PLANTS} onChange={setPlants} value={plants} />
+
+          <GardenNeedsSelector onChange={setNeeds} value={needs} />
+
           <fieldset ref={locationFieldRef} tabIndex={-1}>
             <legend className="text-sm font-medium">Ubicación</legend>
             <p className="mt-1 text-sm text-stone-400">
@@ -220,10 +238,11 @@ export function CreateGardenPage() {
             </p>
             <div
               aria-label="Seleccionar ubicación del jardín"
-              className="mt-3 h-80 overflow-hidden rounded-2xl border border-stone-700"
+              className="relative mt-3 h-80 overflow-hidden rounded-2xl border border-stone-700"
               role="region"
             >
               <MapContainer
+                attributionControl={false}
                 center={madridCentre}
                 className="h-full w-full"
                 scrollWheelZoom
@@ -236,6 +255,7 @@ export function CreateGardenPage() {
                 />
                 <LocationPicker onChange={setLocation} value={location} />
               </MapContainer>
+              <MapCreditsLink />
             </div>
             {location && (
               <p
@@ -252,58 +272,21 @@ export function CreateGardenPage() {
             )}
           </fieldset>
 
-          <div className="block">
-            <span className="text-sm font-medium">Fotografías (1–5)</span>
-            <input
-              accept="image/jpeg,image/png,image/webp"
-              aria-label="Fotografías (1–5)"
-              className="mt-2 block w-full text-sm"
-              multiple
-              onChange={(event) => {
-                const selected = Array.from(event.target.files ?? []);
-                setFiles(selected);
-                setPhotoDates(selected.map(suggestedPhotoDate));
-              }}
-              ref={fileInputRef}
-              required
-              type="file"
-            />
-            <span className="mt-2 block text-xs text-stone-400">
-              JPEG, PNG o WebP; máximo 10 MiB por archivo.
-            </span>
-            {files.length > 0 && (
-              <div className="mt-4 space-y-3">
-                <p className="text-sm text-lime-300" role="status">
-                  {files.length}{' '}
-                  {files.length === 1 ? 'fotografía seleccionada' : 'fotografías seleccionadas'}.
-                </p>
-                {files.map((file, index) => (
-                  <label
-                    className="grid gap-1 text-sm sm:grid-cols-[1fr_auto] sm:items-center"
-                    key={`${file.name}-${file.lastModified}`}
-                  >
-                    <span className="truncate text-stone-300">{file.name}</span>
-                    <input
-                      aria-label={`Fecha de ${file.name}`}
-                      className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-2"
-                      max={todayInputDate()}
-                      min="1900-01-01"
-                      onChange={(event) =>
-                        setPhotoDates((current) =>
-                          current.map((date, dateIndex) =>
-                            dateIndex === index ? event.target.value : date,
-                          ),
-                        )
-                      }
-                      required
-                      type="date"
-                      value={photoDates[index] ?? ''}
-                    />
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
+          <PhotoPicker
+            dates={photoDates}
+            files={files}
+            helperText="JPEG, PNG o WebP; máximo 10 MiB por archivo. Puedes revisarlas y quitarlas antes de enviar."
+            inputLabel="Fotografías (1–5)"
+            label="Fotografías (1–5)"
+            max={5}
+            onChange={(nextFiles, nextDates) => {
+              setFiles(nextFiles);
+              setPhotoDates(nextDates);
+            }}
+            ref={fileInputRef}
+            required
+            theme="dark"
+          />
 
           {error && (
             <p

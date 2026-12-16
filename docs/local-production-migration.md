@@ -257,6 +257,7 @@ VITE_SUPABASE_URL=https://PROYECTO.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=CLAVE_PUBLICA
 VITE_MAPTILER_KEY=CLAVE_PUBLICA_RESTRINGIDA_AL_DOMINIO
 VITE_MAP_TILE_URL=https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=CLAVE_PUBLICA_RESTRINGIDA_AL_DOMINIO
+VITE_GOOGLE_ANALYTICS_ID=G-IDENTIFICADOR_DEL_FLUJO_WEB
 
 SUPABASE_URL=https://PROYECTO.supabase.co
 SUPABASE_SECRET_KEY=CLAVE_SECRETA_DEL_SERVIDOR
@@ -433,45 +434,38 @@ No modificar los timers `lendin-*` existentes.
 
 ## 13. Túnel de Cloudflare independiente
 
-En el panel de Cloudflare:
-
-1. Crear un nuevo túnel llamado `madggardens-production`.
-2. No seleccionar, editar ni eliminar el túnel existente.
-3. Copiar el token del nuevo túnel a `/etc/cloudflared/madggardens.token`.
-4. Añadir una aplicación publicada:
-   - hostname: `madggardens.ginkgosoft.es`;
-   - servicio: `http://127.0.0.1:3001`.
-5. No añadir una política de Cloudflare Access si la web debe ser pública.
-
-Proteger el token:
+El despliegue actual utiliza un túnel administrado mediante certificado y un archivo de credenciales
+propio. No comparte el token ni la unidad del proyecto anterior.
 
 ```bash
-sudo chown root:root /etc/cloudflared/madggardens.token
-sudo chmod 0600 /etc/cloudflared/madggardens.token
+sudo cloudflared tunnel login
+sudo cloudflared tunnel create madggardens-production
+sudo cloudflared tunnel route dns madggardens-production madggardens.ginkgosoft.es
 ```
 
-Crear `/etc/systemd/system/cloudflared-madggardens.service`:
+La autorización de `tunnel login` debe hacerse sobre la zona `ginkgosoft.es`. El comando `create`
+genera un JSON de credenciales en `/root/.cloudflared/<TUNNEL_ID>.json`. Instalarlo sin mostrar su
+contenido:
+
+```bash
+sudo install -o root -g root -m 0600 \
+  /root/.cloudflared/<TUNNEL_ID>.json \
+  /etc/cloudflared/<TUNNEL_ID>.json
+```
+
+La configuración instalada es `/etc/cloudflared/madggardens.yml` y contiene una única ruta pública:
+`madggardens.ginkgosoft.es` hacia `http://127.0.0.1:3001`, seguida de una regla final `http_status:404`.
+No se añade una política de Cloudflare Access porque la web es pública.
+
+Los archivos fuente reproducibles están en:
+
+- `deploy/cloudflared-madggardens.yml`;
+- `deploy/cloudflared-madggardens.service`.
+
+La unidad independiente instalada en `/etc/systemd/system/cloudflared-madggardens.service` ejecuta:
 
 ```ini
-[Unit]
-Description=Cloudflare Tunnel for Madggardens
-After=network-online.target madggardens.service
-Wants=network-online.target
-Requires=madggardens.service
-
-[Service]
-Type=notify
-ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20242 tunnel run --token-file /etc/cloudflared/madggardens.token
-Restart=always
-RestartSec=5
-TimeoutStartSec=30
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-
-[Install]
-WantedBy=multi-user.target
+ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20242 --config /etc/cloudflared/madggardens.yml tunnel run
 ```
 
 Validar y arrancar solo el conector nuevo:
@@ -481,7 +475,7 @@ sudo systemd-analyze verify /etc/systemd/system/cloudflared-madggardens.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now cloudflared-madggardens.service
 systemctl status cloudflared-madggardens.service --no-pager
-curl --fail --silent --show-error http://127.0.0.1:20242/ready
+curl --fail --silent --show-error https://madggardens.ginkgosoft.es/api/health
 ```
 
 No ejecutar `cloudflared service install`, porque podría intentar administrar la unidad

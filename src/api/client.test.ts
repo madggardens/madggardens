@@ -66,6 +66,7 @@ describe('API client', () => {
     );
 
     await getGardens({
+      accessToken: 'map-token',
       bounds: [-3.76, 40.37, -3.64, 40.46],
       status: 'plantado',
       limit: 200,
@@ -73,7 +74,10 @@ describe('API client', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/gardens?bbox=-3.76%2C40.37%2C-3.64%2C40.46&limit=200&status=plantado',
-      expect.objectContaining({ signal: undefined }),
+      expect.objectContaining({
+        signal: undefined,
+        headers: expect.objectContaining({ Authorization: 'Bearer map-token' }),
+      }),
     );
   });
 });

@@ -9,11 +9,19 @@ const hasMapConfiguration =
 
 export const mapTileUrl = hasMapConfiguration
   ? configuredTileUrl.replace('{key}', encodeURIComponent(mapTilerKey ?? ''))
-  : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  : 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
 
 export const mapAttribution = mapTileUrl.includes('maptiler.com')
   ? '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  : mapTileUrl.includes('tile.openstreetmap.fr/hot')
+    ? '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, tiles by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a>'
+    : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+export const mapProvider = mapTileUrl.includes('maptiler.com')
+  ? 'maptiler'
+  : mapTileUrl.includes('tile.openstreetmap.fr/hot')
+    ? 'hot'
+    : 'openstreetmap';
 
 export const mapMaxNativeZoom = 19;
 

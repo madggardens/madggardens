@@ -3,9 +3,12 @@ import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 
 import { healthResponseSchema } from '../shared/contracts/health';
+import { GoogleAnalytics } from './features/analytics/GoogleAnalytics';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { useAuth } from './features/auth/useAuth';
 import { ConnectivityBanner } from './features/connectivity/ConnectivityBanner';
+import { SiteFooter } from './features/layout/SiteFooter';
+import { PrivacyPreferences } from './features/privacy/PrivacyPreferences';
 
 const AccountPage = lazy(() =>
   import('./features/auth/AccountPage').then((module) => ({ default: module.AccountPage })),
@@ -39,6 +42,11 @@ const GardenSuggestionPage = lazy(() =>
     default: module.GardenSuggestionPage,
   })),
 );
+const GardenHistoryPage = lazy(() =>
+  import('./features/gardens/GardenHistoryPage').then((module) => ({
+    default: module.GardenHistoryPage,
+  })),
+);
 const SuggestionDetailPage = lazy(() =>
   import('./features/gardens/SuggestionDetailPage').then((module) => ({
     default: module.SuggestionDetailPage,
@@ -51,6 +59,9 @@ const GardenDetailPage = lazy(() =>
 );
 const GardenMapPage = lazy(() =>
   import('./features/map/GardenMapPage').then((module) => ({ default: module.GardenMapPage })),
+);
+const LegalPage = lazy(() =>
+  import('./features/legal/LegalPage').then((module) => ({ default: module.LegalPage })),
 );
 
 async function getHealth() {
@@ -195,6 +206,7 @@ export function App() {
       <img alt="" aria-hidden="true" className="corner-branch" src="/olive-branch.svg" />
       <img alt="" aria-hidden="true" className="bottom-garden" src="/bottom-garden.svg" />
       <div className="app-content min-h-screen">
+        <GoogleAnalytics />
         <ConnectivityBanner />
         <Suspense
           fallback={
@@ -208,7 +220,25 @@ export function App() {
             <Route path="/acceso" element={<AuthPage mode="login" />} />
             <Route path="/registro" element={<AuthPage mode="register" />} />
             <Route path="/que-es" element={<AboutPage />} />
-            <Route path="/gardens/:id" element={<GardenDetailPage />} />
+            <Route path="/aviso-legal" element={<LegalPage kind="legal" />} />
+            <Route path="/privacidad" element={<LegalPage kind="privacy" />} />
+            <Route path="/cookies" element={<LegalPage kind="cookies" />} />
+            <Route
+              path="/gardens/:id"
+              element={
+                <RequireAuth>
+                  <GardenDetailPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/gardens/:id/history"
+              element={
+                <RequireAuth>
+                  <GardenHistoryPage />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/gardens/:id/edit"
               element={
@@ -268,6 +298,8 @@ export function App() {
             <Route path="*" element={<HomePage />} />
           </Routes>
         </Suspense>
+        <SiteFooter />
+        <PrivacyPreferences />
       </div>
     </div>
   );

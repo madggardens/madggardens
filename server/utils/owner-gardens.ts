@@ -10,6 +10,7 @@ import { ApiError } from './api';
 import { decodeGardenCursor, encodeGardenCursor } from './cursor';
 import { getServerSupabaseClient } from './supabase';
 import { verifyUploadedPhotos } from './uploads';
+import { replaceGardenNeeds } from './needs';
 
 const ownerListQuerySchema = z
   .object({
@@ -143,6 +144,7 @@ export async function updateOwnerGarden(user: ApiUser, id: string, input: Update
   if (error) throw mapOwnerWriteError(error);
   const result = updateResultSchema.parse(data);
   if (!result.updated) throw new ApiError(404, 'NOT_FOUND', 'No se ha encontrado el jardín.');
+  if (input.needs) await replaceGardenNeeds(id, input.needs);
 
   const removals = await Promise.all([
     result.publicPathsToDelete.length > 0

@@ -2,9 +2,18 @@ import { z } from 'zod';
 
 export const MAX_GARDEN_PHOTOS = 50;
 export const MAX_SUGGESTION_PHOTOS = 5;
+export const MAX_GARDEN_PLANTS = 30;
+export const MAX_SUGGESTION_PLANTS = 10;
+export const MAX_GARDEN_NEEDS = 4;
 
 export const gardenStatusSchema = z.enum(['vacio', 'en_proceso', 'plantado', 'exuberante']);
 export const moderationStatusSchema = z.enum(['pendiente', 'aprobado', 'rechazado']);
+export const gardenNeedSchema = z.enum([
+  'summer_watering',
+  'weed_removal',
+  'waste_cleanup',
+  'new_plants',
+]);
 
 export const geoPointSchema = z.object({
   type: z.literal('Point'),
@@ -35,6 +44,26 @@ export const gardenPhotoSchema = z.object({
   takenOn: z.iso.date(),
 });
 
+export const gardenPlantSchema = z.object({
+  taxonId: z.number().int().positive(),
+  scientificName: z.string().trim().min(1).max(200),
+  commonName: z.string().trim().min(1).max(200).nullable(),
+  rank: z.string().trim().min(1).max(50),
+  family: z.string().trim().min(1).max(200).nullable(),
+  sourceUrl: z.url(),
+  photoUrl: z.url().nullable().default(null),
+  photoAttribution: z.string().trim().min(1).max(500).nullable().default(null),
+  photoLicenseCode: z.string().trim().min(1).max(50).nullable().default(null),
+});
+
+export const plantSearchResponseSchema = z.object({
+  data: z.array(gardenPlantSchema).max(10),
+});
+
+export const plantSearchRequestSchema = z.object({
+  q: z.string().trim().min(2).max(80),
+});
+
 export const gardenDetailSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -44,6 +73,8 @@ export const gardenDetailSchema = z.object({
   moderation: moderationStatusSchema,
   rejectionReason: z.string().nullable(),
   photos: z.array(gardenPhotoSchema),
+  plants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS),
+  needs: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS),
   isOwner: z.boolean(),
   isAdmin: z.boolean(),
   createdAt: z.iso.datetime(),
@@ -72,6 +103,8 @@ export const createGardenRequestSchema = z
     location: geoPointSchema,
     status: gardenStatusSchema,
     photoIds: z.array(z.uuid()).min(1).max(5),
+    plants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS).default([]),
+    needs: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS).default([]),
   })
   .strict();
 
@@ -133,6 +166,7 @@ export const updateGardenRequestSchema = z
     location: geoPointSchema.optional(),
     status: gardenStatusSchema.optional(),
     photoIds: z.array(z.uuid()).min(1).max(5).optional(),
+    needs: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Envía al menos un campo para actualizar.');
@@ -161,13 +195,25 @@ export const suggestionStatusSchema = z.enum(['pendiente', 'procesando', 'aproba
 
 export const createGardenSuggestionRequestSchema = z
   .object({
+    name: z.string().trim().min(1).max(120).optional(),
     description: z.string().trim().max(2000).nullable().optional(),
+    location: geoPointSchema.optional(),
+    status: gardenStatusSchema.optional(),
     photoIds: z.array(z.uuid()).max(MAX_SUGGESTION_PHOTOS).default([]),
+    plants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS).optional(),
+    needs: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS).optional(),
   })
   .strict()
   .refine(
-    (value) => 'description' in value || value.photoIds.length > 0,
-    'Incluye una descripción o alguna fotografía.',
+    (value) =>
+      'name' in value ||
+      'description' in value ||
+      'location' in value ||
+      'status' in value ||
+      'plants' in value ||
+      'needs' in value ||
+      value.photoIds.length > 0,
+    'Incluye al menos un cambio.',
   );
 
 export const gardenSuggestionSummarySchema = z.object({
@@ -186,12 +232,27 @@ export const gardenSuggestionListResponseSchema = z.object({
 });
 
 export const gardenSuggestionDetailSchema = gardenSuggestionSummarySchema.extend({
+  currentName: z.string(),
+  proposedName: z.string().nullable(),
+  namePresent: z.boolean(),
   currentDescription: z.string().nullable(),
   proposedDescription: z.string().nullable(),
   descriptionPresent: z.boolean(),
+  currentLocation: geoPointSchema,
+  proposedLocation: geoPointSchema.nullable(),
+  locationPresent: z.boolean(),
+  currentStatus: gardenStatusSchema,
+  proposedStatus: gardenStatusSchema.nullable(),
+  statusPresent: z.boolean(),
   submittedBy: z.uuid().nullable(),
   canReview: z.boolean(),
   photos: z.array(gardenPhotoSchema),
+  currentPlants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS),
+  proposedPlants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS),
+  plantsPresent: z.boolean(),
+  currentNeeds: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS),
+  proposedNeeds: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS),
+  needsPresent: z.boolean(),
 });
 
 export const gardenSuggestionDetailResponseSchema = z.object({
@@ -225,9 +286,12 @@ export const moderateGardenRequestSchema = z.discriminatedUnion('moderation', [
 export const moderateGardenResponseSchema = gardenDetailResponseSchema;
 
 export type GardenStatus = z.infer<typeof gardenStatusSchema>;
+export type GardenNeed = z.infer<typeof gardenNeedSchema>;
 export type GardenSummary = z.infer<typeof gardenSummarySchema>;
 export type GardenListResponse = z.infer<typeof gardenListResponseSchema>;
 export type GardenDetail = z.infer<typeof gardenDetailSchema>;
+export type GardenPlant = z.infer<typeof gardenPlantSchema>;
+export type PlantSearchResponse = z.infer<typeof plantSearchResponseSchema>;
 export type GardenDetailResponse = z.infer<typeof gardenDetailResponseSchema>;
 export type CreateGardenRequest = z.infer<typeof createGardenRequestSchema>;
 export type CreateGardenResponse = z.infer<typeof createGardenResponseSchema>;

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -8,14 +8,20 @@ import {
   getMyGardens,
   getMySuggestions,
   getReviewableSuggestions,
+  updateProfile,
 } from '../../api/client';
+import { MAX_NICKNAME_LENGTH } from '../../../shared/contracts/comments';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from './useAuth';
 
 export function AccountPage() {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [deleteError, setDeleteError] = useState<string>();
+  const [nickname, setNickname] = useState('');
+  const [profileMessage, setProfileMessage] = useState<string>();
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const currentUser = useQuery({
     queryKey: ['current-user', session?.access_token],
@@ -45,6 +51,24 @@ export function AccountPage() {
   async function handleSignOut() {
     await signOut();
     navigate('/', { replace: true });
+  }
+
+  async function handleProfileSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!session) return;
+    setProfileMessage(undefined);
+    setIsSavingProfile(true);
+    try {
+      await updateProfile({ nickname }, session.access_token);
+      await queryClient.invalidateQueries({ queryKey: ['current-user'] });
+      setProfileMessage('Nick actualizado. El cambio ya aparece en todos tus comentarios.');
+    } catch (error) {
+      setProfileMessage(
+        error instanceof Error ? error.message : 'No se ha podido guardar el nick.',
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
   }
 
   async function handleDeleteAccount() {
@@ -89,6 +113,45 @@ export function AccountPage() {
                 <dt className="text-stone-400">Rol</dt>
                 <dd>{currentUser.data.data.role === 'admin' ? 'Administrador' : 'Usuario'}</dd>
               </dl>
+              <form
+                className="mt-6 border-t border-stone-800 pt-6"
+                onSubmit={(event) => void handleProfileSubmit(event)}
+              >
+                <label className="block">
+                  <span className="text-sm font-semibold">Nick público</span>
+                  <input
+                    className="mt-2 w-full rounded-xl border border-stone-700 bg-stone-950 px-4 py-3"
+                    maxLength={MAX_NICKNAME_LENGTH}
+                    onChange={(event) => setNickname(event.target.value)}
+                    placeholder={currentUser.data.data.nickname ?? 'Elige un nick para comentar'}
+                    required
+                    value={nickname}
+                  />
+                </label>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <button
+                    className="rounded-xl bg-lime-400 px-4 py-2 text-sm font-semibold text-stone-950 disabled:opacity-50"
+                    disabled={isSavingProfile}
+                    type="submit"
+                  >
+                    {isSavingProfile
+                      ? 'Guardando…'
+                      : currentUser.data.data.nickname
+                        ? 'Cambiar nick'
+                        : 'Guardar nick'}
+                  </button>
+                  {currentUser.data.data.nickname && (
+                    <span className="text-sm text-stone-400">
+                      Actual: {currentUser.data.data.nickname}
+                    </span>
+                  )}
+                </div>
+                {profileMessage && (
+                  <p className="mt-3 text-sm text-stone-300" role="status">
+                    {profileMessage}
+                  </p>
+                )}
+              </form>
               {currentUser.data.data.role === 'admin' && (
                 <Link
                   className="mt-6 inline-flex rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-stone-950"
@@ -270,6 +333,7 @@ export function AccountPage() {
           <p className="mt-2 max-w-xl text-sm leading-6 text-stone-400">
             Se eliminarán tus propuestas pendientes o rechazadas y sus fotografías privadas. Los
             jardines ya aprobados seguirán publicados, pero dejarán de estar asociados a tu cuenta.
+            Tus comentarios se conservarán de forma anónima para no romper las conversaciones.
           </p>
           {deleteError && (
             <p className="mt-4 text-sm text-red-300" role="alert">

@@ -57,7 +57,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: {
-            emailRedirectTo: new URL('/cuenta', window.location.origin).toString(),
+            emailRedirectTo: new URL('/', window.location.origin).toString(),
             shouldCreateUser,
           },
         });
@@ -67,7 +67,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       async signInWithGoogle() {
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: new URL('/cuenta', window.location.origin).toString() },
+          options: { redirectTo: new URL('/', window.location.origin).toString() },
         });
         if (error) throw error;
       },

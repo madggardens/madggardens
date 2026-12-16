@@ -63,6 +63,52 @@ export type Database = {
         };
         Returns: Json;
       };
+      replace_garden_plants: {
+        Args: { p_garden_id: string; p_plants: Json };
+        Returns: boolean;
+      };
+      replace_garden_needs: {
+        Args: { p_garden_id: string; p_needs: string[] };
+        Returns: boolean;
+      };
+      get_garden_needs: {
+        Args: { p_garden_id: string };
+        Returns: { need: string }[];
+      };
+      add_garden_suggestion_plants: {
+        Args: { p_suggestion_id: string; p_plants: Json };
+        Returns: boolean;
+      };
+      create_garden_plant_suggestion: {
+        Args: { p_garden_id: string; p_submitted_by: string; p_plants: Json };
+        Returns: string;
+      };
+      get_garden_plants: {
+        Args: { p_garden_id: string };
+        Returns: {
+          taxon_id: number;
+          scientific_name: string;
+          common_name: string | null;
+          rank: string;
+          family: string | null;
+          photo_url: string | null;
+          photo_attribution: string | null;
+          photo_license_code: string | null;
+        }[];
+      };
+      get_suggestion_plants: {
+        Args: { p_suggestion_id: string };
+        Returns: {
+          taxon_id: number;
+          scientific_name: string;
+          common_name: string | null;
+          rank: string;
+          family: string | null;
+          photo_url: string | null;
+          photo_attribution: string | null;
+          photo_license_code: string | null;
+        }[];
+      };
       get_unassociated_photos: {
         Args: {
           p_owner_id: string;
@@ -154,6 +200,26 @@ export type Database = {
           p_submitted_by: string;
           p_description: string | null;
           p_description_present: boolean;
+          p_photo_ids: string[];
+        };
+        Returns: string;
+      };
+      create_garden_suggestion_v2: {
+        Args: {
+          p_garden_id: string;
+          p_submitted_by: string;
+          p_name: string | null;
+          p_name_present: boolean;
+          p_description: string | null;
+          p_description_present: boolean;
+          p_longitude: number | null;
+          p_latitude: number | null;
+          p_location_present: boolean;
+          p_status: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante' | null;
+          p_status_present: boolean;
+          p_needs: string[];
+          p_needs_present: boolean;
+          p_plants_present: boolean;
           p_photo_ids: string[];
         };
         Returns: string;
@@ -261,6 +327,52 @@ export type Database = {
       };
       prepare_account_deletion: { Args: { p_user_id: string }; Returns: Json };
       finalize_account_deletion: { Args: { p_user_id: string }; Returns: Json };
+      get_user_nickname: { Args: { p_user_id: string }; Returns: string | null };
+      set_user_nickname: { Args: { p_user_id: string; p_nickname: string }; Returns: string };
+      list_garden_comments: {
+        Args: { p_garden_id: string; p_viewer_id: string; p_is_admin?: boolean };
+        Returns: {
+          id: string;
+          garden_id: string;
+          parent_comment_id: string | null;
+          author_id: string | null;
+          nickname: string;
+          body: string;
+          created_at: string;
+          is_own: boolean;
+          reported_by_viewer: boolean;
+        }[];
+      };
+      create_garden_comment: {
+        Args: {
+          p_garden_id: string;
+          p_author_id: string;
+          p_body: string;
+          p_parent_comment_id?: string | null;
+        };
+        Returns: string;
+      };
+      report_garden_comment: {
+        Args: { p_comment_id: string; p_reported_by: string };
+        Returns: boolean;
+      };
+      list_reported_garden_comments: {
+        Args: Record<never, never>;
+        Returns: {
+          comment_id: string;
+          garden_id: string;
+          garden_name: string;
+          author_nickname: string;
+          body: string;
+          comment_created_at: string;
+          report_count: number;
+          first_reported_at: string;
+        }[];
+      };
+      moderate_garden_comment_reports: {
+        Args: { p_comment_id: string; p_moderator_id: string; p_action: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       garden_status: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante';

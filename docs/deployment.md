@@ -19,6 +19,8 @@ Configura en Vercel las variables descritas en `.env.example`. Las variables `VI
 ningún secreto puede usar ese prefijo. El resto debe permanecer solo en el servidor.
 
 - `APP_BASE_URL`: URL canónica exacta y con HTTPS.
+- `VITE_GOOGLE_ANALYTICS_ID`: ID `G-...` del flujo web de GA4. Si se deja vacío, Analytics no se
+  carga. Es un identificador público, no un secreto.
 - `ALLOWED_ORIGINS`: orígenes exactos separados por comas, sin rutas.
 - `CURSOR_SIGNING_SECRET`, `CRON_SECRET` y `MONITORING_SECRET`: valores aleatorios diferentes de al
   menos 32 caracteres.

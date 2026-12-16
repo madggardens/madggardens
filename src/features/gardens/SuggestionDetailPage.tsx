@@ -9,13 +9,22 @@ import {
 } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
 import { PhotoLightbox } from './PhotoLightbox';
+import { gardenNeedOptions } from './garden-needs';
 import { formatPhotoDate } from './photo-dates';
+import { PlantPhotoCredit, PlantThumbnail } from './PlantThumbnail';
 
 const statusLabels = {
   pendiente: 'Pendiente de revisión',
   procesando: 'Procesando fotografías',
   aprobada: 'Aprobada',
   rechazada: 'Rechazada',
+} as const;
+
+const gardenStatusLabels = {
+  vacio: 'Vacío',
+  en_proceso: 'En proceso',
+  plantado: 'Plantado',
+  exuberante: 'Exuberante',
 } as const;
 
 export function SuggestionDetailPage() {
@@ -64,7 +73,12 @@ export function SuggestionDetailPage() {
     const photoMessage = data?.photoCount
       ? ` Se añadirán ${data.photoCount} fotografía${data.photoCount === 1 ? '' : 's'} al jardín.`
       : '';
-    if (window.confirm(`¿Aplicar esta sugerencia al jardín publicado?${photoMessage}`)) {
+    const plantMessage = data?.proposedPlants.length
+      ? ` Se añadirán ${data.proposedPlants.length} planta${data.proposedPlants.length === 1 ? '' : 's'} al jardín.`
+      : '';
+    if (
+      window.confirm(`¿Aplicar esta sugerencia al jardín publicado?${photoMessage}${plantMessage}`)
+    ) {
       void moderate({ moderation: 'aprobada' });
     }
   }
@@ -128,6 +142,44 @@ export function SuggestionDetailPage() {
               Ver jardín publicado →
             </Link>
 
+            {(data.namePresent || data.statusPresent || data.locationPresent) && (
+              <section className="mt-8 grid gap-4 md:grid-cols-2">
+                {data.namePresent && (
+                  <div className="rounded-2xl border border-[#9fbe97] bg-[#edf5e8] p-5">
+                    <h2 className="font-semibold">Nombre</h2>
+                    <p className="mt-2 text-sm text-[#687d6d]">Actual: {data.currentName}</p>
+                    <p className="mt-2 font-semibold text-[#315642]">
+                      Propuesto: {data.proposedName}
+                    </p>
+                  </div>
+                )}
+                {data.statusPresent && data.proposedStatus && (
+                  <div className="rounded-2xl border border-[#9fbe97] bg-[#edf5e8] p-5">
+                    <h2 className="font-semibold">Estado</h2>
+                    <p className="mt-2 text-sm text-[#687d6d]">
+                      Actual: {gardenStatusLabels[data.currentStatus]}
+                    </p>
+                    <p className="mt-2 font-semibold text-[#315642]">
+                      Propuesto: {gardenStatusLabels[data.proposedStatus]}
+                    </p>
+                  </div>
+                )}
+                {data.locationPresent && data.proposedLocation && (
+                  <div className="rounded-2xl border border-[#9fbe97] bg-[#edf5e8] p-5 md:col-span-2">
+                    <h2 className="font-semibold">Ubicación corregida</h2>
+                    <p className="mt-2 text-sm text-[#687d6d]">
+                      Actual: {data.currentLocation.coordinates[1].toFixed(6)},{' '}
+                      {data.currentLocation.coordinates[0].toFixed(6)}
+                    </p>
+                    <p className="mt-2 font-semibold text-[#315642]">
+                      Propuesta: {data.proposedLocation.coordinates[1].toFixed(6)},{' '}
+                      {data.proposedLocation.coordinates[0].toFixed(6)}
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
+
             {data.descriptionPresent && (
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 <section className="rounded-2xl border border-[#d5e2cf] bg-white/70 p-5">
@@ -143,6 +195,78 @@ export function SuggestionDetailPage() {
                   </p>
                 </section>
               </div>
+            )}
+
+            {data.needsPresent && (
+              <section className="mt-8 grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-[#d5e2cf] bg-white/70 p-5">
+                  <h2 className="font-semibold">Necesidades actuales</h2>
+                  <p className="mt-3 text-[#5d7062]">
+                    {data.currentNeeds.length > 0
+                      ? data.currentNeeds
+                          .map(
+                            (need) =>
+                              gardenNeedOptions.find((option) => option.value === need)?.label ??
+                              need,
+                          )
+                          .join(' · ')
+                      : 'Ninguna marcada.'}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[#9fbe97] bg-[#edf5e8] p-5">
+                  <h2 className="font-semibold">Necesidades propuestas</h2>
+                  <p className="mt-3 text-[#315642]">
+                    {data.proposedNeeds.length > 0
+                      ? data.proposedNeeds
+                          .map(
+                            (need) =>
+                              gardenNeedOptions.find((option) => option.value === need)?.label ??
+                              need,
+                          )
+                          .join(' · ')
+                      : 'Ninguna necesidad.'}
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {data.plantsPresent && (
+              <section className="mt-8 rounded-2xl border border-[#9fbe97] bg-[#edf5e8] p-5">
+                <h2 className="text-xl font-semibold">Listado de plantas propuesto</h2>
+                <p className="mt-2 text-sm text-[#5d7062]">
+                  Al aprobar, este listado sustituirá al actual ({data.currentPlants.length}{' '}
+                  plantas).
+                </p>
+                {data.proposedPlants.length > 0 ? (
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {data.proposedPlants.map((plant) => (
+                      <li
+                        className="flex gap-3 rounded-xl border border-[#cdddbf] bg-white/70 p-4"
+                        key={plant.taxonId}
+                      >
+                        <PlantThumbnail className="h-16 w-16" plant={plant} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-[#28563b]">
+                            {plant.commonName ?? plant.scientificName}
+                          </p>
+                          <p className="mt-1 text-sm italic text-[#5d7062]">
+                            {plant.scientificName}
+                          </p>
+                          <p className="mt-1 text-xs text-[#687d6d]">
+                            {plant.rank}
+                            {plant.family ? ` · ${plant.family}` : ''}
+                          </p>
+                          <PlantPhotoCredit plant={plant} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-[#5d7062]">
+                    Se propone dejar el jardín sin plantas registradas.
+                  </p>
+                )}
+              </section>
             )}
 
             {photos.length > 0 && (

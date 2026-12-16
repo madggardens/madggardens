@@ -204,9 +204,10 @@
                             { "type": "null" }
                           ]
                         },
-                        "role": { "type": "string", "enum": ["user", "admin"] }
+                        "role": { "type": "string", "enum": ["user", "admin"] },
+                        "nickname": { "default": null, "type": ["string", "null"] }
                       },
-                      "required": ["id", "email", "role"],
+                      "required": ["id", "email", "role", "nickname"],
                       "additionalProperties": false
                     }
                   },
@@ -477,9 +478,109 @@
         }
       }
     },
+    "/api/me/profile": {
+      "patch": {
+        "summary": "Crea o modifica el nick público del usuario",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 30,
+                    "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]*$"
+                  }
+                },
+                "required": ["nickname"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nick actualizado globalmente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "nickname": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 30,
+                          "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]*$"
+                        }
+                      },
+                      "required": ["nickname"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El nick ya está ocupado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/gardens": {
       "get": {
-        "summary": "Lista jardines aprobados dentro del área visible",
+        "summary": "Lista para un usuario registrado los jardines aprobados del área visible",
+        "security": [{ "bearerAuth": [] }],
         "parameters": [
           {
             "in": "query",
@@ -578,6 +679,52 @@
           },
           "400": {
             "description": "Viewport, filtro o cursor no válido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente, inválida o caducada",
             "content": {
               "application/json": {
                 "schema": {
@@ -725,6 +872,71 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
+                  },
+                  "plants": {
+                    "default": [],
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "taxonId": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "scientificName": { "type": "string", "minLength": 1, "maxLength": 200 },
+                        "commonName": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                        "family": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "sourceUrl": { "type": "string", "format": "uri" },
+                        "photoUrl": {
+                          "default": null,
+                          "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                        },
+                        "photoAttribution": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 500 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "photoLicenseCode": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 50 },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "taxonId",
+                        "scientificName",
+                        "commonName",
+                        "rank",
+                        "family",
+                        "sourceUrl"
+                      ]
+                    }
+                  },
+                  "needs": {
+                    "default": [],
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["summer_watering", "weed_removal", "waste_cleanup", "new_plants"]
+                    }
                   }
                 },
                 "required": ["name", "location", "status", "photoIds"],
@@ -855,6 +1067,232 @@
           },
           "409": {
             "description": "Fotos inválidas, ubicación fuera de Madrid, demasiado próxima o conflicto idempotente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plants": {
+      "get": {
+        "summary": "Busca plantas en el catálogo taxonómico de iNaturalist",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": { "type": "string", "minLength": 2, "maxLength": 80 },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coincidencias del reino Plantae localizadas en español",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "taxonId": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "scientificName": { "type": "string", "minLength": 1, "maxLength": 200 },
+                          "commonName": {
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 200 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                          "family": {
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 200 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "sourceUrl": { "type": "string", "format": "uri" },
+                          "photoUrl": {
+                            "default": null,
+                            "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                          },
+                          "photoAttribution": {
+                            "default": null,
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 500 },
+                              { "type": "null" }
+                            ]
+                          },
+                          "photoLicenseCode": {
+                            "default": null,
+                            "anyOf": [
+                              { "type": "string", "minLength": 1, "maxLength": 50 },
+                              { "type": "null" }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "taxonId",
+                          "scientificName",
+                          "commonName",
+                          "rank",
+                          "family",
+                          "sourceUrl",
+                          "photoUrl",
+                          "photoAttribution",
+                          "photoLicenseCode"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Búsqueda ausente o no válida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas búsquedas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "iNaturalist no está disponible temporalmente",
             "content": {
               "application/json": {
                 "schema": {
@@ -1558,6 +1996,82 @@
                             "additionalProperties": false
                           }
                         },
+                        "plants": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "taxonId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "scientificName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "commonName": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                              "family": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "sourceUrl": { "type": "string", "format": "uri" },
+                              "photoUrl": {
+                                "default": null,
+                                "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                              },
+                              "photoAttribution": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 500 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "photoLicenseCode": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 50 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "taxonId",
+                              "scientificName",
+                              "commonName",
+                              "rank",
+                              "family",
+                              "sourceUrl",
+                              "photoUrl",
+                              "photoAttribution",
+                              "photoLicenseCode"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "needs": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "summer_watering",
+                              "weed_removal",
+                              "waste_cleanup",
+                              "new_plants"
+                            ]
+                          }
+                        },
                         "isOwner": { "type": "boolean" },
                         "isAdmin": { "type": "boolean" },
                         "createdAt": {
@@ -1580,6 +2094,8 @@
                         "moderation",
                         "rejectionReason",
                         "photos",
+                        "plants",
+                        "needs",
                         "isOwner",
                         "isAdmin",
                         "createdAt",
@@ -1784,7 +2300,7 @@
     "/api/gardens/{id}": {
       "get": {
         "summary": "Devuelve un jardín visible para el usuario actual",
-        "security": [{}, { "bearerAuth": [] }],
+        "security": [{ "bearerAuth": [] }],
         "parameters": [
           {
             "in": "path",
@@ -1864,6 +2380,82 @@
                             "additionalProperties": false
                           }
                         },
+                        "plants": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "taxonId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "scientificName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "commonName": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                              "family": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "sourceUrl": { "type": "string", "format": "uri" },
+                              "photoUrl": {
+                                "default": null,
+                                "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                              },
+                              "photoAttribution": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 500 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "photoLicenseCode": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 50 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "taxonId",
+                              "scientificName",
+                              "commonName",
+                              "rank",
+                              "family",
+                              "sourceUrl",
+                              "photoUrl",
+                              "photoAttribution",
+                              "photoLicenseCode"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "needs": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "summer_watering",
+                              "weed_removal",
+                              "waste_cleanup",
+                              "new_plants"
+                            ]
+                          }
+                        },
                         "isOwner": { "type": "boolean" },
                         "isAdmin": { "type": "boolean" },
                         "createdAt": {
@@ -1886,6 +2478,8 @@
                         "moderation",
                         "rejectionReason",
                         "photos",
+                        "plants",
+                        "needs",
                         "isOwner",
                         "isAdmin",
                         "createdAt",
@@ -1947,7 +2541,7 @@
             }
           },
           "401": {
-            "description": "Token opcional presente pero no válido",
+            "description": "Sesión ausente, inválida o caducada",
             "content": {
               "application/json": {
                 "schema": {
@@ -2095,6 +2689,14 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     }
+                  },
+                  "needs": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": ["summer_watering", "weed_removal", "waste_cleanup", "new_plants"]
+                    }
                   }
                 },
                 "additionalProperties": false
@@ -2169,6 +2771,82 @@
                             "additionalProperties": false
                           }
                         },
+                        "plants": {
+                          "maxItems": 30,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "taxonId": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "scientificName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "commonName": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                              "family": {
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 200 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "sourceUrl": { "type": "string", "format": "uri" },
+                              "photoUrl": {
+                                "default": null,
+                                "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                              },
+                              "photoAttribution": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 500 },
+                                  { "type": "null" }
+                                ]
+                              },
+                              "photoLicenseCode": {
+                                "default": null,
+                                "anyOf": [
+                                  { "type": "string", "minLength": 1, "maxLength": 50 },
+                                  { "type": "null" }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "taxonId",
+                              "scientificName",
+                              "commonName",
+                              "rank",
+                              "family",
+                              "sourceUrl",
+                              "photoUrl",
+                              "photoAttribution",
+                              "photoLicenseCode"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "needs": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "summer_watering",
+                              "weed_removal",
+                              "waste_cleanup",
+                              "new_plants"
+                            ]
+                          }
+                        },
                         "isOwner": { "type": "boolean" },
                         "isAdmin": { "type": "boolean" },
                         "createdAt": {
@@ -2191,6 +2869,8 @@
                         "moderation",
                         "rejectionReason",
                         "photos",
+                        "plants",
+                        "needs",
                         "isOwner",
                         "isAdmin",
                         "createdAt",
@@ -2495,6 +3175,670 @@
                     }
                   },
                   "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gardens/{id}/weather": {
+      "get": {
+        "summary": "Devuelve la previsión meteorológica de siete días para un jardín visible",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Previsión diaria de Open-Meteo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "days": {
+                          "minItems": 7,
+                          "maxItems": 7,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "date": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "weatherCode": { "type": "integer", "minimum": 0, "maximum": 99 },
+                              "temperatureMax": { "type": "number" },
+                              "temperatureMin": { "type": "number" },
+                              "precipitationProbability": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "precipitationSum": { "type": "number", "minimum": 0 }
+                            },
+                            "required": [
+                              "date",
+                              "weatherCode",
+                              "temperatureMax",
+                              "temperatureMin",
+                              "precipitationProbability",
+                              "precipitationSum"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "timezone": { "type": "string" }
+                      },
+                      "required": ["days", "timezone"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente, inválida o caducada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jardín inexistente o no visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "La previsión no está disponible temporalmente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gardens/{id}/comments": {
+      "get": {
+        "summary": "Lista los comentarios visibles de un jardín",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comentarios ordenados del más reciente al más antiguo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "gardenId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "parentCommentId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "authorId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              { "type": "null" }
+                            ]
+                          },
+                          "nickname": { "type": "string" },
+                          "body": { "type": "string", "maxLength": 1500 },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "isOwn": { "type": "boolean" },
+                          "reportedByViewer": { "type": "boolean" }
+                        },
+                        "required": [
+                          "id",
+                          "gardenId",
+                          "parentCommentId",
+                          "authorId",
+                          "nickname",
+                          "body",
+                          "createdAt",
+                          "isOwn",
+                          "reportedByViewer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Publica un comentario en un jardín aprobado",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+                  "parentCommentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": ["body"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Comentario publicado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "gardenId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "parentCommentId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "authorId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            { "type": "null" }
+                          ]
+                        },
+                        "nickname": { "type": "string" },
+                        "body": { "type": "string", "maxLength": 1500 },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "isOwn": { "type": "boolean" },
+                        "reportedByViewer": { "type": "boolean" }
+                      },
+                      "required": [
+                        "id",
+                        "gardenId",
+                        "parentCommentId",
+                        "authorId",
+                        "nickname",
+                        "body",
+                        "createdAt",
+                        "isOwn",
+                        "reportedByViewer"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El usuario no tiene nick o el jardín no está publicado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comments/{id}/reports": {
+      "post": {
+        "summary": "Denuncia un comentario para su revisión",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Denuncia registrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": { "reported": { "type": "boolean" } },
+                      "required": ["reported"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/comment-reports": {
+      "get": {
+        "summary": "Lista los comentarios con denuncias pendientes",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Cola de comentarios denunciados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "commentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "gardenId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "gardenName": { "type": "string" },
+                          "authorNickname": { "type": "string" },
+                          "body": { "type": "string" },
+                          "commentCreatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "reportCount": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "firstReportedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "commentId",
+                          "gardenId",
+                          "gardenName",
+                          "authorNickname",
+                          "body",
+                          "commentCreatedAt",
+                          "reportCount",
+                          "firstReportedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El usuario no es administrador",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/comment-reports/{id}": {
+      "patch": {
+        "summary": "Descarta las denuncias o retira el comentario",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "action": { "type": "string", "enum": ["dismiss", "remove"] } },
+                "required": ["action"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Denuncia resuelta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": { "resolved": { "type": "boolean", "const": true } },
+                      "required": ["resolved"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
                   "additionalProperties": false
                 }
               }

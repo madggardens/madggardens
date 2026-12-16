@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import type { GardenStatus } from '../../../shared/contracts/gardens';
 import { getGarden, getGardens } from '../../api/client';
@@ -24,7 +25,7 @@ function isQueryableBounds([minLongitude, minLatitude, maxLongitude, maxLatitude
 }
 
 export function GardenMapPage() {
-  const { session } = useAuth();
+  const { session, isLoading: isAuthLoading } = useAuth();
   const [bounds, setBounds] = useState<Bounds>(initialMadridBounds);
   const [status, setStatus] = useState<GardenStatus | ''>('');
   const [selectedGardenId, setSelectedGardenId] = useState<string | null>(null);
@@ -37,17 +38,22 @@ export function GardenMapPage() {
     [debouncedBounds],
   );
   const gardens = useQuery({
-    queryKey: ['gardens', roundedBounds, status],
+    queryKey: ['gardens', roundedBounds, status, session?.access_token],
     queryFn: ({ signal }) =>
-      getGardens({ bounds: roundedBounds, status: status || undefined, signal }),
-    enabled: queryable,
+      getGardens({
+        accessToken: session!.access_token,
+        bounds: roundedBounds,
+        status: status || undefined,
+        signal,
+      }),
+    enabled: queryable && Boolean(session?.access_token),
     placeholderData: keepPreviousData,
   });
   const detail = useQuery({
     queryKey: ['garden', selectedGardenId, session?.access_token],
     queryFn: ({ signal }) =>
-      getGarden(selectedGardenId!, { accessToken: session?.access_token, signal }),
-    enabled: Boolean(selectedGardenId),
+      getGarden(selectedGardenId!, { accessToken: session!.access_token, signal }),
+    enabled: Boolean(selectedGardenId && session?.access_token),
     retry: false,
   });
 
@@ -64,7 +70,7 @@ export function GardenMapPage() {
 
   return (
     <section
-      className="mx-auto mt-4 max-w-7xl px-4 pb-12 sm:mt-8 sm:px-6"
+      className="mx-auto mt-4 w-full max-w-[112rem] px-4 pb-12 sm:mt-8 sm:px-6 lg:px-8 xl:px-10 2xl:px-12"
       aria-labelledby="map-title"
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -112,13 +118,49 @@ export function GardenMapPage() {
       )}
 
       <div className="garden-card relative overflow-hidden rounded-[2rem] lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="relative min-h-[34rem]" ref={mapWrapperRef}>
+        <div
+          className="relative min-h-[34rem] lg:h-[clamp(34rem,calc(100dvh-13rem),56rem)]"
+          ref={mapWrapperRef}
+        >
           <GardenMap
             gardens={gardens.data?.data ?? []}
             onBoundsChange={setBounds}
             onSelectGarden={setSelectedGardenId}
             selectedGardenId={selectedGardenId}
           />
+          {!isAuthLoading && !session && (
+            <div className="absolute inset-0 z-[550] grid place-items-center bg-[#173825]/35 p-5 backdrop-blur-[2px]">
+              <section className="max-w-md rounded-[1.75rem] border border-white/70 bg-[#fffef8]/95 p-7 text-center shadow-2xl shadow-[#173825]/25">
+                <span
+                  aria-hidden="true"
+                  className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#e5f0df] text-2xl"
+                >
+                  🌿
+                </span>
+                <h3 className="garden-display mt-4 text-2xl font-semibold text-[#193f2c]">
+                  Descubre los jardines de Madrid
+                </h3>
+                <p className="mt-3 leading-7 text-[#587060]">
+                  Crea una cuenta gratuita para ver las ubicaciones, conocer sus necesidades y
+                  colaborar en su cuidado.
+                </p>
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                  <Link
+                    className="rounded-xl bg-[#3e7b52] px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-[#326b45]"
+                    to="/registro"
+                  >
+                    Crear una cuenta
+                  </Link>
+                  <Link
+                    className="rounded-xl border border-[#9fbe97] bg-white px-5 py-3 font-semibold text-[#315642] transition hover:bg-[#f1f7ed]"
+                    to="/acceso"
+                  >
+                    Ya tengo cuenta
+                  </Link>
+                </div>
+              </section>
+            </div>
+          )}
           {gardens.isFetching && (
             <p
               className="absolute left-3 top-3 z-[500] rounded-full bg-[#fffef8]/95 px-3 py-2 text-xs font-medium text-[#315642] shadow"

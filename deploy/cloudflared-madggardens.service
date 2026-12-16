@@ -1,0 +1,19 @@
+[Unit]
+Description=Cloudflare Tunnel for Madggardens
+After=network-online.target madggardens.service
+Wants=network-online.target
+Requires=madggardens.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20242 --config /etc/cloudflared/madggardens.yml tunnel run
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

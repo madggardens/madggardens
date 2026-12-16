@@ -1,0 +1,71 @@
+.privacy-preferences {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1200;
+  width: min(31rem, calc(100vw - 2rem));
+  border: 1px solid #bfd2b8;
+  border-radius: 1.5rem;
+  background: rgb(255 254 249 / 97%);
+  padding: 1.25rem;
+  box-shadow: 0 24px 70px rgb(24 62 42 / 24%);
+  backdrop-filter: blur(18px);
+}
+
+.privacy-preferences__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.privacy-preferences__close {
+  display: grid;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  place-items: center;
+  border: 1px solid #cfdfc8;
+  border-radius: 9999px;
+  background: #f3f7ed;
+  color: #315642;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.privacy-preferences__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.privacy-preferences__choice {
+  border-radius: 9999px;
+  border: 2px solid #3e7b52;
+  padding: 0.8rem 1rem;
+  font-weight: 800;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.privacy-preferences__choice--necessary {
+  background: white;
+  color: #28563b;
+}
+
+.privacy-preferences__choice--analytics {
+  background: #3e7b52;
+  color: white;
+}
+
+.privacy-preferences__choice:hover {
+  background: #326b45;
+  color: white;
+}
+
+@media (max-width: 32rem) {
+  .privacy-preferences__actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,9 @@
 import { defineConfig } from 'nitro';
 
 const scriptSource =
-  process.env.NODE_ENV === 'production' ? "script-src 'self'" : "script-src 'self' 'unsafe-inline'";
+  process.env.NODE_ENV === 'production'
+    ? "script-src 'self' https://www.googletagmanager.com"
+    : "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com";
 
 export default defineConfig({
   serverDir: './server',

@@ -1,0 +1,51 @@
+.legal-page section h2 {
+  color: #28563b;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.legal-page section p,
+.legal-page section li {
+  margin-top: 0.75rem;
+  color: #526b59;
+  line-height: 1.75;
+}
+
+.legal-page section ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+.legal-page section a {
+  color: #3e7b52;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-table-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.legal-table-wrap table {
+  width: 100%;
+  min-width: 42rem;
+  border-collapse: collapse;
+  color: #526b59;
+  font-size: 0.875rem;
+}
+
+.legal-table-wrap th,
+.legal-table-wrap td {
+  border-bottom: 1px solid #dce7d7;
+  padding: 0.8rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table-wrap th {
+  background: #edf4e8;
+  color: #28563b;
+}

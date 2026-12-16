@@ -3,6 +3,7 @@ import type { Marker as LeafletMarker } from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapCreditsLink } from '../map/MapCreditsLink';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import type { GardenStatus } from '../../../shared/contracts/gardens';
@@ -196,10 +197,11 @@ export function AdminGardenEditPage() {
                 <>
                   <div
                     aria-label="Cambiar ubicación del jardín"
-                    className="mt-3 h-80 overflow-hidden rounded-2xl border border-[#bfd0b8]"
+                    className="relative mt-3 h-80 overflow-hidden rounded-2xl border border-[#bfd0b8]"
                     role="region"
                   >
                     <MapContainer
+                      attributionControl={false}
                       center={[location[1], location[0]]}
                       className="h-full w-full"
                       scrollWheelZoom
@@ -212,6 +214,7 @@ export function AdminGardenEditPage() {
                       />
                       <DraggableLocationMarker onChange={setLocation} value={location} />
                     </MapContainer>
+                    <MapCreditsLink />
                   </div>
                   <p
                     className={`mt-2 text-sm ${isWithinMadridBoundingBox(location) ? 'text-[#3e7b52]' : 'text-amber-700'}`}

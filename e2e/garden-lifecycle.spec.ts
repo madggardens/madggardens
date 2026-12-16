@@ -5,7 +5,7 @@ import { createMagicLink, readCredentials, type E2ECredentials } from './support
 
 async function signIn(page: Page, account: E2ECredentials['owner']) {
   await page.goto(await createMagicLink(account.email));
-  await expect(page).toHaveURL(/\/cuenta#?$/);
+  await expect(page).toHaveURL(/\/#?$/);
 }
 
 test('una propuesta permanece privada hasta que un administrador la publica', async ({

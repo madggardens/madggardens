@@ -7,6 +7,18 @@ import { z } from 'zod';
 import { createDocument } from 'zod-openapi';
 
 import { currentUserResponseSchema, deleteAccountResponseSchema } from '../shared/contracts/auth';
+import {
+  commentIdParamsSchema,
+  createGardenCommentRequestSchema,
+  createGardenCommentResponseSchema,
+  gardenCommentListResponseSchema,
+  moderateCommentReportRequestSchema,
+  moderateCommentReportResponseSchema,
+  profileResponseSchema,
+  reportedCommentListResponseSchema,
+  reportCommentResponseSchema,
+  updateProfileRequestSchema,
+} from '../shared/contracts/comments';
 import { apiErrorResponseSchema } from '../shared/contracts/errors';
 import {
   adminGardenListRequestSchema,
@@ -19,6 +31,8 @@ import {
   gardenListResponseSchema,
   ownerGardenListRequestSchema,
   ownerGardenListResponseSchema,
+  plantSearchRequestSchema,
+  plantSearchResponseSchema,
   moderateGardenRequestSchema,
   moderateGardenResponseSchema,
   signUploadRequestSchema,
@@ -27,6 +41,7 @@ import {
   updateGardenResponseSchema,
 } from '../shared/contracts/gardens';
 import { healthResponseSchema, readinessResponseSchema } from '../shared/contracts/health';
+import { weatherForecastResponseSchema } from '../shared/contracts/weather';
 
 const document = createDocument({
   openapi: '3.1.0',
@@ -110,9 +125,27 @@ const document = createDocument({
         },
       },
     },
+    '/api/me/profile': {
+      patch: {
+        summary: 'Crea o modifica el nick público del usuario',
+        security: [{ bearerAuth: [] }],
+        requestBody: { content: { 'application/json': { schema: updateProfileRequestSchema } } },
+        responses: {
+          '200': {
+            description: 'Nick actualizado globalmente',
+            content: { 'application/json': { schema: profileResponseSchema } },
+          },
+          '409': {
+            description: 'El nick ya está ocupado',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
     '/api/gardens': {
       get: {
-        summary: 'Lista jardines aprobados dentro del área visible',
+        summary: 'Lista para un usuario registrado los jardines aprobados del área visible',
+        security: [{ bearerAuth: [] }],
         requestParams: { query: gardenListRequestSchema },
         responses: {
           '200': {
@@ -121,6 +154,10 @@ const document = createDocument({
           },
           '400': {
             description: 'Viewport, filtro o cursor no válido',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '401': {
+            description: 'Sesión ausente, inválida o caducada',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
           '500': {
@@ -154,6 +191,30 @@ const document = createDocument({
           '409': {
             description:
               'Fotos inválidas, ubicación fuera de Madrid, demasiado próxima o conflicto idempotente',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/plants': {
+      get: {
+        summary: 'Busca plantas en el catálogo taxonómico de iNaturalist',
+        requestParams: { query: plantSearchRequestSchema },
+        responses: {
+          '200': {
+            description: 'Coincidencias del reino Plantae localizadas en español',
+            content: { 'application/json': { schema: plantSearchResponseSchema } },
+          },
+          '400': {
+            description: 'Búsqueda ausente o no válida',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '429': {
+            description: 'Demasiadas búsquedas',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '502': {
+            description: 'iNaturalist no está disponible temporalmente',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
         },
@@ -260,7 +321,7 @@ const document = createDocument({
       get: {
         summary: 'Devuelve un jardín visible para el usuario actual',
         requestParams: { path: gardenIdParamsSchema },
-        security: [{}, { bearerAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           '200': {
             description: 'Detalle del jardín',
@@ -271,7 +332,7 @@ const document = createDocument({
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
           '401': {
-            description: 'Token opcional presente pero no válido',
+            description: 'Sesión ausente, inválida o caducada',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
           '404': {
@@ -323,6 +384,107 @@ const document = createDocument({
           '404': {
             description: 'Jardín inexistente o no perteneciente al usuario',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/gardens/{id}/weather': {
+      get: {
+        summary: 'Devuelve la previsión meteorológica de siete días para un jardín visible',
+        security: [{ bearerAuth: [] }],
+        requestParams: { path: gardenIdParamsSchema },
+        responses: {
+          '200': {
+            description: 'Previsión diaria de Open-Meteo',
+            content: { 'application/json': { schema: weatherForecastResponseSchema } },
+          },
+          '401': {
+            description: 'Sesión ausente, inválida o caducada',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '404': {
+            description: 'Jardín inexistente o no visible',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '502': {
+            description: 'La previsión no está disponible temporalmente',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/gardens/{id}/comments': {
+      get: {
+        summary: 'Lista los comentarios visibles de un jardín',
+        security: [{ bearerAuth: [] }],
+        requestParams: { path: gardenIdParamsSchema },
+        responses: {
+          '200': {
+            description: 'Comentarios ordenados del más reciente al más antiguo',
+            content: { 'application/json': { schema: gardenCommentListResponseSchema } },
+          },
+        },
+      },
+      post: {
+        summary: 'Publica un comentario en un jardín aprobado',
+        security: [{ bearerAuth: [] }],
+        requestParams: { path: gardenIdParamsSchema },
+        requestBody: {
+          content: { 'application/json': { schema: createGardenCommentRequestSchema } },
+        },
+        responses: {
+          '201': {
+            description: 'Comentario publicado',
+            content: { 'application/json': { schema: createGardenCommentResponseSchema } },
+          },
+          '409': {
+            description: 'El usuario no tiene nick o el jardín no está publicado',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/comments/{id}/reports': {
+      post: {
+        summary: 'Denuncia un comentario para su revisión',
+        security: [{ bearerAuth: [] }],
+        requestParams: { path: commentIdParamsSchema },
+        responses: {
+          '201': {
+            description: 'Denuncia registrada',
+            content: { 'application/json': { schema: reportCommentResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/admin/comment-reports': {
+      get: {
+        summary: 'Lista los comentarios con denuncias pendientes',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Cola de comentarios denunciados',
+            content: { 'application/json': { schema: reportedCommentListResponseSchema } },
+          },
+          '403': {
+            description: 'El usuario no es administrador',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/admin/comment-reports/{id}': {
+      patch: {
+        summary: 'Descarta las denuncias o retira el comentario',
+        security: [{ bearerAuth: [] }],
+        requestParams: { path: commentIdParamsSchema },
+        requestBody: {
+          content: { 'application/json': { schema: moderateCommentReportRequestSchema } },
+        },
+        responses: {
+          '200': {
+            description: 'Denuncia resuelta',
+            content: { 'application/json': { schema: moderateCommentReportResponseSchema } },
           },
         },
       },

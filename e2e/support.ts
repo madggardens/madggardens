@@ -47,7 +47,7 @@ export async function createMagicLink(email: string) {
   const { data, error } = await client.auth.admin.generateLink({
     type: 'magiclink',
     email,
-    options: { redirectTo: 'http://127.0.0.1:3000/cuenta' },
+    options: { redirectTo: 'http://127.0.0.1:3000/' },
   });
   if (error) throw error;
   return data.properties.action_link;

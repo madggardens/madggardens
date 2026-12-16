@@ -10,6 +10,8 @@ import type { ApiUser } from '../../shared/contracts/auth';
 import { ApiError } from './api';
 import { decodeGardenCursor, encodeGardenCursor } from './cursor';
 import { getServerSupabaseClient } from './supabase';
+import { getGardenPlants } from './plants';
+import { getGardenNeeds } from './needs';
 
 const boundingBoxSchema = z
   .string()
@@ -164,31 +166,35 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
   if (!data) throw new ApiError(404, 'NOT_FOUND', 'No se ha encontrado el jardín.');
 
   const garden = visibleGardenSchema.parse(data);
-  const photos = await Promise.all(
-    garden.photos.map(async (photo) => {
-      if (photo.status === 'publicada' && photo.publicPath && photo.thumbnailPath) {
+  const [photos, plants, needs] = await Promise.all([
+    Promise.all(
+      garden.photos.map(async (photo) => {
+        if (photo.status === 'publicada' && photo.publicPath && photo.thumbnailPath) {
+          return {
+            id: photo.id,
+            url: publicPhotoUrl(photo.publicPath),
+            thumbnailUrl: publicPhotoUrl(photo.thumbnailPath),
+            takenOn: photo.takenOn,
+          };
+        }
+        if (!photo.originalPath) {
+          throw new Error('Visible private photo is missing its original path.');
+        }
+        const { data: signed, error: signError } = await getServerSupabaseClient()
+          .storage.from('garden-originals')
+          .createSignedUrl(photo.originalPath, 300);
+        if (signError) throw signError;
         return {
           id: photo.id,
-          url: publicPhotoUrl(photo.publicPath),
-          thumbnailUrl: publicPhotoUrl(photo.thumbnailPath),
+          url: signed.signedUrl,
+          thumbnailUrl: signed.signedUrl,
           takenOn: photo.takenOn,
         };
-      }
-      if (!photo.originalPath) {
-        throw new Error('Visible private photo is missing its original path.');
-      }
-      const { data: signed, error: signError } = await getServerSupabaseClient()
-        .storage.from('garden-originals')
-        .createSignedUrl(photo.originalPath, 300);
-      if (signError) throw signError;
-      return {
-        id: photo.id,
-        url: signed.signedUrl,
-        thumbnailUrl: signed.signedUrl,
-        takenOn: photo.takenOn,
-      };
-    }),
-  );
+      }),
+    ),
+    getGardenPlants(garden.id),
+    getGardenNeeds(garden.id),
+  ]);
   return {
     id: garden.id,
     name: garden.name,
@@ -198,6 +204,8 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
     moderation: garden.moderation,
     rejectionReason: garden.rejectionReason,
     photos,
+    plants,
+    needs,
     isOwner: Boolean(viewer && garden.createdBy === viewer.id),
     isAdmin: viewer?.role === 'admin',
     createdAt: new Date(garden.createdAt).toISOString(),

@@ -1,0 +1,7 @@
+tunnel: 30ec5d35-ddfb-42f1-904f-0b7ca66e56c7
+credentials-file: /etc/cloudflared/30ec5d35-ddfb-42f1-904f-0b7ca66e56c7.json
+
+ingress:
+  - hostname: madggardens.ginkgosoft.es
+    service: http://127.0.0.1:3001
+  - service: http_status:404

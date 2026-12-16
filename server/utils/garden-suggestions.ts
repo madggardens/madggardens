@@ -12,6 +12,8 @@ import { processPhoto } from './admin-moderation';
 import { ApiError } from './api';
 import { getServerSupabaseClient } from './supabase';
 import { verifyUploadedPhotos } from './uploads';
+import { getGardenNeeds } from './needs';
+import { addSuggestionPlants, getGardenPlants, getSuggestionPlants } from './plants';
 
 const suggestionRowSchema = z.object({
   id: z.uuid(),
@@ -32,9 +34,28 @@ const storedSuggestionSchema = z.object({
   id: z.uuid(),
   gardenId: z.uuid(),
   gardenName: z.string(),
+  currentName: z.string(),
+  proposedName: z.string().nullable(),
+  namePresent: z.boolean(),
   currentDescription: z.string().nullable(),
   proposedDescription: z.string().nullable(),
   descriptionPresent: z.boolean(),
+  currentLocation: z.object({
+    type: z.literal('Point'),
+    coordinates: z.tuple([z.number(), z.number()]),
+  }),
+  proposedLocation: z
+    .object({ type: z.literal('Point'), coordinates: z.tuple([z.number(), z.number()]) })
+    .nullable(),
+  locationPresent: z.boolean(),
+  currentStatus: z.enum(['vacio', 'en_proceso', 'plantado', 'exuberante']),
+  proposedStatus: z.enum(['vacio', 'en_proceso', 'plantado', 'exuberante']).nullable(),
+  statusPresent: z.boolean(),
+  proposedNeeds: z.array(
+    z.enum(['summer_watering', 'weed_removal', 'waste_cleanup', 'new_plants']),
+  ),
+  needsPresent: z.boolean(),
+  plantsPresent: z.boolean(),
   status: suggestionStatusSchema,
   rejectionReason: z.string().nullable(),
   submittedBy: z.uuid().nullable(),
@@ -72,6 +93,12 @@ function mapSuggestionError(error: { message: string }) {
     EMPTY_SUGGESTION: 'Incluye una descripción diferente o alguna fotografía.',
     PHOTO_LIMIT_EXCEEDED: 'Cada sugerencia puede incluir como máximo cinco fotografías.',
     INVALID_PHOTOS: 'Alguna fotografía no es válida o ya está asociada.',
+    INVALID_PLANTS: 'La lista de plantas no es válida.',
+    INVALID_NAME: 'El nombre propuesto no es válido.',
+    INVALID_GARDEN_NEEDS: 'La lista de necesidades no es válida.',
+    INVALID_COORDINATES: 'La ubicación propuesta no es válida.',
+    GARDEN_OUTSIDE_SERVICE_AREA: 'La ubicación propuesta debe estar dentro de Madrid.',
+    GARDEN_TOO_CLOSE: 'La ubicación propuesta está demasiado cerca de otro jardín.',
     SUGGESTION_ALREADY_PENDING: 'Ya tienes una sugerencia pendiente para este jardín.',
     SUGGESTION_NOT_PENDING: 'La sugerencia ya no está pendiente.',
     SUGGESTION_REVIEW_FORBIDDEN: 'No tienes permiso para moderar esta sugerencia.',
@@ -101,15 +128,30 @@ export async function createGardenSuggestion(
   input: CreateGardenSuggestionRequest,
 ) {
   if (input.photoIds.length > 0) await verifyUploadedPhotos(user.id, input.photoIds);
-  const { data, error } = await getServerSupabaseClient().rpc('create_garden_suggestion', {
+  const client = getServerSupabaseClient();
+  const { data, error } = await client.rpc('create_garden_suggestion_v2', {
     p_garden_id: gardenId,
     p_submitted_by: user.id,
+    p_name: input.name ?? null,
+    p_name_present: 'name' in input,
     p_description: input.description ?? null,
     p_description_present: 'description' in input,
+    p_longitude: input.location?.coordinates[0] ?? null,
+    p_latitude: input.location?.coordinates[1] ?? null,
+    p_location_present: 'location' in input,
+    p_status: input.status ?? null,
+    p_status_present: 'status' in input,
+    p_needs: input.needs ?? [],
+    p_needs_present: 'needs' in input,
+    p_plants_present: 'plants' in input,
     p_photo_ids: input.photoIds,
   });
   if (error) throw mapSuggestionError(error);
-  return { data: { id: z.uuid().parse(data) } };
+  const suggestionId = z.uuid().parse(data);
+  if (input.plants && input.plants.length > 0) {
+    await addSuggestionPlants(suggestionId, input.plants);
+  }
+  return { data: { id: suggestionId } };
 }
 
 export async function listUserSuggestions(user: ApiUser): Promise<GardenSuggestionListResponse> {
@@ -151,40 +193,60 @@ export async function getGardenSuggestion(
   if (error) throw error;
   if (!data) throw new ApiError(404, 'NOT_FOUND', 'No se ha encontrado la sugerencia.');
   const suggestion = storedSuggestionSchema.parse(data);
-  const photos = await Promise.all(
-    suggestion.photos.map(async (photo) => {
-      if (photo.status === 'publicada' && photo.publicPath && photo.thumbnailPath) {
+  const [photos, currentPlants, proposedPlants, currentNeeds] = await Promise.all([
+    Promise.all(
+      suggestion.photos.map(async (photo) => {
+        if (photo.status === 'publicada' && photo.publicPath && photo.thumbnailPath) {
+          return {
+            id: photo.id,
+            url: publicPhotoUrl(photo.publicPath),
+            thumbnailUrl: publicPhotoUrl(photo.thumbnailPath),
+            takenOn: photo.takenOn,
+          };
+        }
+        const signed = await client.storage
+          .from('garden-originals')
+          .createSignedUrl(photo.originalPath, 300);
+        if (signed.error) throw signed.error;
         return {
           id: photo.id,
-          url: publicPhotoUrl(photo.publicPath),
-          thumbnailUrl: publicPhotoUrl(photo.thumbnailPath),
+          url: signed.data.signedUrl,
+          thumbnailUrl: signed.data.signedUrl,
           takenOn: photo.takenOn,
         };
-      }
-      const signed = await client.storage
-        .from('garden-originals')
-        .createSignedUrl(photo.originalPath, 300);
-      if (signed.error) throw signed.error;
-      return {
-        id: photo.id,
-        url: signed.data.signedUrl,
-        thumbnailUrl: signed.data.signedUrl,
-        takenOn: photo.takenOn,
-      };
-    }),
-  );
+      }),
+    ),
+    getGardenPlants(suggestion.gardenId),
+    getSuggestionPlants(suggestion.id),
+    getGardenNeeds(suggestion.gardenId),
+  ]);
   return {
     id: suggestion.id,
     gardenId: suggestion.gardenId,
     gardenName: suggestion.gardenName,
+    currentName: suggestion.currentName,
+    proposedName: suggestion.proposedName,
+    namePresent: suggestion.namePresent,
     currentDescription: suggestion.currentDescription,
     proposedDescription: suggestion.proposedDescription,
     descriptionPresent: suggestion.descriptionPresent,
+    currentLocation: suggestion.currentLocation,
+    proposedLocation: suggestion.proposedLocation,
+    locationPresent: suggestion.locationPresent,
+    currentStatus: suggestion.currentStatus,
+    proposedStatus: suggestion.proposedStatus,
+    statusPresent: suggestion.statusPresent,
     status: suggestion.status,
     rejectionReason: suggestion.rejectionReason,
     submittedBy: suggestion.submittedBy,
     canReview: suggestion.canReview,
     photos,
+    currentPlants,
+    proposedPlants,
+    plantsPresent: suggestion.plantsPresent,
+    currentNeeds,
+    proposedNeeds: suggestion.proposedNeeds,
+    needsPresent: suggestion.needsPresent,
     photoCount: photos.length,
     createdAt: new Date(suggestion.createdAt).toISOString(),
     updatedAt: new Date(suggestion.updatedAt).toISOString(),
@@ -266,10 +328,16 @@ async function approveSuggestion(id: string, reviewer: ApiUser, requestId: strin
       typeof error === 'object' &&
       error &&
       'message' in error &&
-      typeof error.message === 'string' &&
-      error.message === 'GARDEN_PHOTO_LIMIT_EXCEEDED'
+      typeof error.message === 'string'
     ) {
-      throw mapSuggestionError({ message: error.message });
+      const expectedApprovalErrors = new Set([
+        'GARDEN_PHOTO_LIMIT_EXCEEDED',
+        'GARDEN_OUTSIDE_SERVICE_AREA',
+        'GARDEN_TOO_CLOSE',
+      ]);
+      if (expectedApprovalErrors.has(error.message)) {
+        throw mapSuggestionError({ message: error.message });
+      }
     }
     throw new ApiError(
       422,

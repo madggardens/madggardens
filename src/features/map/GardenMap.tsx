@@ -10,6 +10,7 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet';
+import { MapCreditsLink } from './MapCreditsLink';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 
 import type { GardenStatus, GardenSummary } from '../../../shared/contracts/gardens';
@@ -199,6 +200,7 @@ export function GardenMap({
       role="region"
     >
       <MapContainer
+        attributionControl={false}
         center={madridCentre}
         className="h-full min-h-[32rem] w-full bg-stone-900"
         maxZoom={19}
@@ -229,6 +231,7 @@ export function GardenMap({
           ))}
         </MarkerClusterGroup>
       </MapContainer>
+      <MapCreditsLink />
 
       <div className="absolute right-3 top-3 z-[500] flex max-w-[calc(100%-1.5rem)] flex-col items-end gap-2">
         {locationState === 'success' ? (

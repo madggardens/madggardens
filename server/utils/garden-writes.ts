@@ -7,6 +7,8 @@ import type { CreateGardenRequest, CreateGardenResponse } from '../../shared/con
 import { ApiError } from './api';
 import { getServerSupabaseClient } from './supabase';
 import { verifyUploadedPhotos } from './uploads';
+import { replaceGardenPlants } from './plants';
+import { replaceGardenNeeds } from './needs';
 
 const creationResultSchema = z.object({
   gardenId: z.uuid(),
@@ -77,5 +79,9 @@ export async function createGarden(
 
   if (error) throw mapCreationError(error);
   const result = creationResultSchema.parse(data);
+  await Promise.all([
+    replaceGardenPlants(result.gardenId, input.plants),
+    replaceGardenNeeds(result.gardenId, input.needs),
+  ]);
   return { data: { id: result.gardenId, replayed: result.replayed } };
 }

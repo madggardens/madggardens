@@ -2,10 +2,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { getAdminGardens, getReviewableSuggestions, moderateGarden } from '../../api/client';
+import {
+  getAdminGardens,
+  getReportedComments,
+  getReviewableSuggestions,
+  moderateCommentReport,
+  moderateGarden,
+} from '../../api/client';
 import { useAuth } from '../auth/useAuth';
 
-type AdminView = 'pending' | 'suggestions' | 'all';
+type AdminView = 'pending' | 'suggestions' | 'reports' | 'all';
 
 const moderationLabels = {
   pendiente: 'Pendiente',
@@ -37,6 +43,35 @@ export function AdminPage() {
     enabled: Boolean(session?.access_token) && view === 'suggestions',
     retry: false,
   });
+  const reports = useQuery({
+    queryKey: ['reported-comments', session?.access_token],
+    queryFn: () => getReportedComments(session!.access_token),
+    enabled: Boolean(session?.access_token) && view === 'reports',
+    retry: false,
+  });
+
+  async function resolveReport(commentId: string, action: 'dismiss' | 'remove') {
+    if (!session) return;
+    if (action === 'remove' && !window.confirm('¿Retirar este comentario de la ficha del jardín?'))
+      return;
+    setError(null);
+    setActiveId(commentId);
+    try {
+      await moderateCommentReport(commentId, { action }, session.access_token);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['reported-comments'] }),
+        queryClient.invalidateQueries({ queryKey: ['garden-comments'] }),
+      ]);
+    } catch (resolveError) {
+      setError(
+        resolveError instanceof Error
+          ? resolveError.message
+          : 'No se ha podido resolver la denuncia.',
+      );
+    } finally {
+      setActiveId(null);
+    }
+  }
 
   async function applyModeration(
     id: string,
@@ -94,6 +129,7 @@ export function AdminPage() {
             [
               ['pending', 'Pendientes'],
               ['suggestions', 'Sugerencias'],
+              ['reports', 'Comentarios denunciados'],
               ['all', 'Todos los jardines'],
             ] as const
           ).map(([value, label]) => (
@@ -152,6 +188,76 @@ export function AdminPage() {
                       >
                         Revisar sugerencia
                       </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : view === 'reports' ? (
+          <section className="mt-8" aria-labelledby="comment-reports-title">
+            <h2 className="text-2xl font-semibold" id="comment-reports-title">
+              Comentarios denunciados
+            </h2>
+            <p className="mt-2 text-sm text-[#687d6d]">
+              Revisa las denuncias pendientes y decide si el comentario debe mantenerse o retirarse.
+            </p>
+            {reports.isPending && <p className="mt-5">Cargando denuncias…</p>}
+            {reports.isError && (
+              <p className="mt-5 text-red-700" role="alert">
+                No se ha podido cargar la cola de denuncias.
+              </p>
+            )}
+            {reports.data?.data.length === 0 && (
+              <p className="garden-card mt-5 rounded-2xl p-6 text-[#687d6d]">
+                No hay comentarios denunciados pendientes.
+              </p>
+            )}
+            {reports.data && reports.data.data.length > 0 && (
+              <ul className="mt-5 space-y-4">
+                {reports.data.data.map((report) => (
+                  <li className="garden-card rounded-2xl p-5" key={report.commentId}>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="max-w-2xl">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-semibold">{report.authorNickname}</h3>
+                          <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                            {report.reportCount}{' '}
+                            {report.reportCount === 1 ? 'denuncia' : 'denuncias'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-[#687d6d]">
+                          En {report.gardenName} ·{' '}
+                          {new Date(report.commentCreatedAt).toLocaleString('es-ES')}
+                        </p>
+                        <p className="mt-3 whitespace-pre-wrap leading-7 text-[#315642]">
+                          {report.body}
+                        </p>
+                        <Link
+                          className="mt-3 inline-flex text-sm font-semibold text-[#3e7b52]"
+                          to={`/gardens/${report.gardenId}`}
+                        >
+                          Abrir jardín
+                        </Link>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          className="rounded-xl border border-[#9fba97] px-4 py-2 text-sm font-semibold text-[#315642] disabled:opacity-50"
+                          disabled={activeId !== null}
+                          onClick={() => void resolveReport(report.commentId, 'dismiss')}
+                          type="button"
+                        >
+                          Descartar denuncia
+                        </button>
+                        <button
+                          className="rounded-xl border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-50"
+                          disabled={activeId !== null}
+                          onClick={() => void resolveReport(report.commentId, 'remove')}
+                          type="button"
+                        >
+                          {activeId === report.commentId ? 'Procesando…' : 'Retirar comentario'}
+                        </button>
+                      </div>
                     </div>
                   </li>
                 ))}

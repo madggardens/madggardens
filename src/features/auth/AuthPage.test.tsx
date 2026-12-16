@@ -23,7 +23,7 @@ function renderLogin(overrides: Partial<AuthContextValue> = {}) {
       <MemoryRouter initialEntries={['/acceso']}>
         <Routes>
           <Route path="/acceso" element={<AuthPage mode="login" />} />
-          <Route path="/cuenta" element={<h1>Cuenta validada</h1>} />
+          <Route path="/" element={<h1>Mapa validado</h1>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -33,6 +33,14 @@ function renderLogin(overrides: Partial<AuthContextValue> = {}) {
 }
 
 describe('AuthPage', () => {
+  it('always returns an authenticated user to the map', async () => {
+    renderLogin({
+      user: { id: '93000000-0000-4000-8000-000000000099' } as AuthContextValue['user'],
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Mapa validado' })).toBeInTheDocument();
+  });
+
   it('validates the email before contacting Supabase', async () => {
     const user = userEvent.setup();
     const auth = renderLogin();
@@ -76,5 +84,25 @@ describe('AuthPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar con Google' }));
 
     expect(signInWithGoogle).toHaveBeenCalledOnce();
+  });
+
+  it('shows a botanical spinner while Google OAuth is starting', async () => {
+    const user = userEvent.setup();
+    let finishSignIn: (() => void) | undefined;
+    const signInWithGoogle = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSignIn = resolve;
+        }),
+    );
+    renderLogin({ signInWithGoogle });
+
+    await user.click(screen.getByRole('button', { name: 'Continuar con Google' }));
+
+    const pendingButton = screen.getByRole('button', { name: 'Conectando con Google…' });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveAttribute('aria-busy', 'true');
+
+    finishSignIn?.();
   });
 });
