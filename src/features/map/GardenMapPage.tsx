@@ -195,6 +195,22 @@ export function GardenMapPage() {
             onSelectGarden={setSelectedGardenId}
             selectedGardenId={selectedGardenId}
           />
+          {!isAuthLoading && session && (
+            <Link
+              aria-label="Añadir un jardín"
+              className="absolute bottom-3 left-1/2 z-[500] inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2f6946] bg-[#3e7b52] px-3 py-2 text-sm font-bold text-white shadow-lg shadow-[#173825]/20 transition hover:-translate-y-0.5 hover:bg-[#326b45] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:translate-y-0 sm:bottom-5 sm:left-5 sm:min-h-12 sm:translate-x-0 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-base sm:shadow-xl sm:shadow-[#173825]/25 sm:hover:shadow-2xl"
+              to="/gardens/new"
+            >
+              <span
+                aria-hidden="true"
+                className="grid h-6 w-6 place-items-center rounded-full bg-white/15 text-lg font-medium leading-none sm:h-7 sm:w-7 sm:text-xl"
+              >
+                +
+              </span>
+              <span className="sm:hidden">Jardín</span>
+              <span className="hidden sm:inline">Añadir jardín</span>
+            </Link>
+          )}
           {!isAuthLoading && !session && (
             <div className="absolute inset-0 z-[550] grid place-items-center bg-[#173825]/35 p-5 backdrop-blur-[2px]">
               <section className="max-w-md rounded-[1.75rem] border border-white/70 bg-[#fffef8]/95 p-7 text-center shadow-2xl shadow-[#173825]/25">
