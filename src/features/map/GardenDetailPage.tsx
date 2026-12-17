@@ -71,22 +71,25 @@ export function GardenDetailPage() {
   }
 
   return (
-    <main className="min-h-screen bg-stone-950 px-6 py-12 text-stone-100">
+    <main className="min-h-screen bg-stone-950 px-3 py-6 text-stone-100 sm:px-6 sm:py-12">
       <section className="mx-auto max-w-6xl">
         {cameFromAdmin ? (
           <button
-            className="text-sm font-semibold text-lime-400 hover:text-lime-300"
+            className="inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300 sm:text-sm"
             onClick={() => navigate(-1)}
             type="button"
           >
             ← Volver a moderación
           </button>
         ) : (
-          <Link className="text-sm text-lime-400 hover:text-lime-300" to="/">
+          <Link
+            className="inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300 sm:text-sm sm:font-normal"
+            to="/"
+          >
             ← Volver al mapa
           </Link>
         )}
-        <div className="mt-6 rounded-3xl border border-stone-800 bg-stone-900 p-7">
+        <div className="mt-3 rounded-[1.5rem] border border-stone-800 bg-stone-900 p-4 sm:mt-6 sm:rounded-3xl sm:p-7">
           {garden.isPending && <p role="status">Cargando jardín…</p>}
           {garden.isError && (
             <div role="alert">

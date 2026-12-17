@@ -1,4 +1,5 @@
 import { divIcon } from 'leaflet';
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
   Circle,
@@ -58,6 +59,58 @@ function ViewportReporter({ onBoundsChange }: { onBoundsChange: (bounds: Bounds)
   return null;
 }
 
+function SelectedGardenViewport({ garden }: { garden?: GardenSummary }) {
+  const map = useMap();
+  const gardenId = garden?.id;
+  const latitude = garden?.location.coordinates[1];
+  const longitude = garden?.location.coordinates[0];
+
+  useEffect(() => {
+    if (!gardenId || latitude === undefined || longitude === undefined) return;
+
+    const position: [number, number] = [latitude, longitude];
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+    const mapSize = map.getSize();
+    const mapRect = map.getContainer().getBoundingClientRect();
+    const detailRect = document
+      .querySelector<HTMLElement>('.garden-detail-sheet')
+      ?.getBoundingClientRect();
+    const markerPoint = map.latLngToContainerPoint(position);
+    const margin = 32;
+    const visibleRight = isDesktop
+      ? Math.max(margin * 2, (detailRect?.left ?? mapRect.right) - mapRect.left - 16)
+      : mapSize.x;
+    const visibleBottom = isDesktop
+      ? mapSize.y
+      : Math.max(margin * 2, (detailRect?.top ?? mapRect.bottom) - mapRect.top - 16);
+    const markerIsVisible =
+      markerPoint.x >= margin &&
+      markerPoint.x <= visibleRight - margin &&
+      markerPoint.y >= margin &&
+      markerPoint.y <= visibleBottom - margin;
+
+    if (markerIsVisible) return;
+
+    const desiredPoint = {
+      x: visibleRight / 2,
+      y: visibleBottom / 2,
+    };
+    const zoom = map.getZoom();
+    const projectedMarker = map.project(position, zoom);
+    const targetCentre = map.unproject(
+      [
+        projectedMarker.x + mapSize.x / 2 - desiredPoint.x,
+        projectedMarker.y + mapSize.y / 2 - desiredPoint.y,
+      ],
+      zoom,
+    );
+
+    map.panTo(targetCentre, { animate: true, duration: 0.45 });
+  }, [gardenId, latitude, longitude, map]);
+
+  return null;
+}
+
 function UserLocationMarker({ location }: { location: UserLocation }) {
   const map = useMap();
   const position: [number, number] = [location.latitude, location.longitude];
@@ -108,6 +161,7 @@ function locationErrorMessage(error: GeolocationPositionError) {
 
 type GardenMapProps = {
   gardens: GardenSummary[];
+  mobileControls?: ReactNode;
   selectedGardenId: string | null;
   onBoundsChange: (bounds: Bounds) => void;
   onSelectGarden: (id: string) => void;
@@ -115,6 +169,7 @@ type GardenMapProps = {
 
 export function GardenMap({
   gardens,
+  mobileControls,
   selectedGardenId,
   onBoundsChange,
   onSelectGarden,
@@ -125,6 +180,7 @@ export function GardenMap({
   );
   const [locationMessage, setLocationMessage] = useState('');
   const locationWatchId = useRef<number | null>(null);
+  const selectedGarden = gardens.find((garden) => garden.id === selectedGardenId);
 
   useEffect(
     () => () => {
@@ -202,7 +258,7 @@ export function GardenMap({
       <MapContainer
         attributionControl={false}
         center={madridCentre}
-        className="h-full min-h-[32rem] w-full bg-stone-900"
+        className="h-full min-h-[28rem] w-full bg-stone-900 sm:min-h-[32rem]"
         maxZoom={19}
         minZoom={10}
         scrollWheelZoom
@@ -215,6 +271,7 @@ export function GardenMap({
           url={mapTileUrl}
         />
         <ViewportReporter onBoundsChange={onBoundsChange} />
+        <SelectedGardenViewport garden={selectedGarden} />
         {userLocation && <UserLocationMarker location={userLocation} />}
         <MarkerClusterGroup chunkedLoading>
           {gardens.map((garden) => (
@@ -234,30 +291,40 @@ export function GardenMap({
       <MapCreditsLink />
 
       <div className="absolute right-3 top-3 z-[500] flex max-w-[calc(100%-1.5rem)] flex-col items-end gap-2">
-        {locationState === 'success' ? (
-          <p className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#a9c9b0] bg-[#fffef8]/95 px-4 py-2.5 text-sm font-bold text-[#28563b] shadow-lg backdrop-blur">
-            <span
-              className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#2563eb]"
-              aria-hidden="true"
-            />
-            Ubicación activa
-          </p>
-        ) : (
-          <button
-            aria-describedby={locationMessage ? 'location-status' : undefined}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#b9ceb1] bg-[#fffef8]/95 px-4 py-2.5 text-sm font-bold text-[#28563b] shadow-lg backdrop-blur transition hover:bg-white disabled:cursor-wait disabled:opacity-75"
-            disabled={locationState === 'loading'}
-            onClick={requestLocation}
-            type="button"
-          >
-            <span aria-hidden="true">◎</span>
-            {locationState === 'loading'
-              ? 'Buscando…'
-              : locationState === 'error'
-                ? 'Reintentar ubicación'
-                : 'Mi ubicación'}
-          </button>
-        )}
+        <div className="flex items-center justify-end gap-2">
+          <div className="sm:hidden">{mobileControls}</div>
+          {locationState === 'success' ? (
+            <p className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#a9c9b0] bg-[#fffef8]/95 px-3 py-2.5 text-sm font-bold text-[#28563b] shadow-lg backdrop-blur sm:px-4">
+              <span
+                className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#2563eb]"
+                aria-hidden="true"
+              />
+              Ubicación activa
+            </p>
+          ) : (
+            <button
+              aria-describedby={locationMessage ? 'location-status' : undefined}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#b9ceb1] bg-[#fffef8]/95 px-3 py-2.5 text-sm font-bold text-[#28563b] shadow-lg backdrop-blur transition hover:bg-white disabled:cursor-wait disabled:opacity-75 sm:px-4"
+              disabled={locationState === 'loading'}
+              onClick={requestLocation}
+              type="button"
+            >
+              <span aria-hidden="true">◎</span>
+              {locationState === 'loading' ? (
+                'Buscando…'
+              ) : locationState === 'error' ? (
+                <>
+                  <span className="sm:hidden">Ubicación</span>
+                  <span className="hidden sm:inline">Reintentar ubicación</span>
+                </>
+              ) : (
+                <>
+                  <span className="max-[340px]:hidden">Mi </span>Ubicación
+                </>
+              )}
+            </button>
+          )}
+        </div>
         {locationState === 'error' && (
           <p
             className="max-w-72 rounded-2xl border border-amber-200 bg-[#fffef8]/95 px-4 py-3 text-xs leading-relaxed text-[#6a5734] shadow-lg backdrop-blur"

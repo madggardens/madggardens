@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import type { GardenStatus } from '../../../shared/contracts/gardens';
@@ -22,6 +22,65 @@ const statusOptions: { value: GardenStatus | ''; label: string }[] = [
 
 function isQueryableBounds([minLongitude, minLatitude, maxLongitude, maxLatitude]: Bounds) {
   return maxLongitude - minLongitude <= 0.5 && maxLatitude - minLatitude <= 0.5;
+}
+
+type GardenStatusFilterProps = {
+  compact?: boolean;
+  id: string;
+  onChange: (status: GardenStatus | '') => void;
+  value: GardenStatus | '';
+};
+
+function GardenStatusFilter({ compact = false, id, onChange, value }: GardenStatusFilterProps) {
+  return (
+    <label
+      className={`inline-flex min-h-11 items-center rounded-full border border-[#b8ceb2] bg-[#fffef8]/95 py-0.5 text-[#315642] shadow-sm backdrop-blur transition focus-within:border-[#5f965f] focus-within:ring-2 focus-within:ring-[#8eb99a]/30 hover:border-[#8eaf87] ${compact ? 'gap-1 pl-2 pr-1' : 'gap-2 pl-3 pr-2'}`}
+    >
+      <svg
+        aria-hidden="true"
+        className={`h-4 w-4 shrink-0 ${compact ? 'max-[340px]:hidden' : ''}`}
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <path
+          d="M4 6h16M7 12h10M10 18h4"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+      </svg>
+      <span className={compact ? 'sr-only' : 'text-sm font-medium text-[#587060]'}>Estado</span>
+      <span className="relative">
+        <select
+          aria-label="Filtrar por estado"
+          className={`min-h-10 cursor-pointer appearance-none rounded-full bg-transparent py-2 pl-1 text-sm font-bold text-[#234b34] outline-none ${compact ? 'pr-5' : 'pr-6'}`}
+          id={id}
+          onChange={(event) => onChange(event.target.value as GardenStatus | '')}
+          value={value}
+        >
+          {statusOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0.5 top-1/2 h-4 w-4 -translate-y-1/2"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <path
+            d="m7 10 5 5 5-5"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+        </svg>
+      </span>
+    </label>
+  );
 }
 
 export function GardenMapPage() {
@@ -61,39 +120,39 @@ export function GardenMapPage() {
     if (detail.data && selectedGardenId) detailPanelRef.current?.focus();
   }, [detail.data, selectedGardenId]);
 
-  function closeDetail() {
+  const closeDetail = useCallback(() => {
     setSelectedGardenId(null);
     requestAnimationFrame(() =>
       mapWrapperRef.current?.querySelector<HTMLElement>('.leaflet-container')?.focus(),
     );
+  }, []);
+
+  useEffect(() => {
+    if (!selectedGardenId) return;
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeDetail();
+    }
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [closeDetail, selectedGardenId]);
+
+  function changeStatus(nextStatus: GardenStatus | '') {
+    setStatus(nextStatus);
+    if (selectedGardenId) closeDetail();
   }
 
   return (
     <section
-      className="mx-auto mt-4 w-full max-w-[112rem] px-4 pb-12 sm:mt-8 sm:px-6 lg:px-8 xl:px-10 2xl:px-12"
+      className="mx-auto w-full max-w-[112rem] px-2 pb-10 sm:mt-8 sm:px-6 sm:pb-12 lg:px-8 xl:px-10 2xl:px-12"
       aria-labelledby="map-title"
     >
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h2
-          className="garden-display hidden text-3xl font-semibold text-[#193f2c] sm:block"
-          id="map-title"
-        >
+      <div className="mb-4 hidden items-end justify-between gap-4 sm:flex">
+        <h2 className="garden-display text-3xl font-semibold text-[#193f2c]" id="map-title">
           Mapa de jardines
         </h2>
-        <label className="text-sm font-medium text-[#4a6552]">
-          Estado
-          <select
-            className="ml-3 rounded-full border border-[#bfd2b7] bg-[#fffef8] px-4 py-2 text-[#234b34] shadow-sm"
-            onChange={(event) => setStatus(event.target.value as GardenStatus | '')}
-            value={status}
-          >
-            {statusOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <GardenStatusFilter id="garden-status-filter" onChange={changeStatus} value={status} />
       </div>
 
       {!queryable && (
@@ -117,13 +176,21 @@ export function GardenMapPage() {
         </div>
       )}
 
-      <div className="garden-card relative overflow-hidden rounded-[2rem] lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="garden-card relative overflow-hidden rounded-[2rem]">
         <div
-          className="relative min-h-[34rem] lg:h-[clamp(34rem,calc(100dvh-13rem),56rem)]"
+          className="relative h-[clamp(28rem,calc(100dvh-9rem),36rem)] lg:h-[clamp(34rem,calc(100dvh-13rem),56rem)]"
           ref={mapWrapperRef}
         >
           <GardenMap
             gardens={gardens.data?.data ?? []}
+            mobileControls={
+              <GardenStatusFilter
+                compact
+                id="garden-status-filter-mobile"
+                onChange={changeStatus}
+                value={status}
+              />
+            }
             onBoundsChange={setBounds}
             onSelectGarden={setSelectedGardenId}
             selectedGardenId={selectedGardenId}
@@ -171,47 +238,39 @@ export function GardenMapPage() {
           )}
         </div>
 
-        <aside
-          aria-busy={detail.isPending}
-          aria-label="Detalle del jardín seleccionado"
-          aria-live="polite"
-          className={`${selectedGardenId ? 'absolute inset-x-0 bottom-0 z-[600] max-h-[70%] overflow-y-auto shadow-2xl lg:static lg:max-h-none' : 'min-h-32'} border-t border-[#dbe7d5] bg-[#f7f7e9] p-6 lg:min-h-48 lg:border-l lg:border-t-0`}
-          ref={detailPanelRef}
-          tabIndex={-1}
-        >
-          {!selectedGardenId && (
-            <div className="grid h-full place-items-center text-center text-[#6b7e6e]">
-              <p>
-                <img
-                  alt=""
-                  aria-hidden="true"
-                  className="mx-auto mb-3 h-8 w-14 object-contain"
-                  src="/guerrilla-gardens-monogram.png"
-                />
-                Selecciona un marcador para conocer el jardín.
-              </p>
-            </div>
-          )}
-          {selectedGardenId && detail.isPending && <p role="status">Cargando detalle…</p>}
-          {selectedGardenId && detail.isError && (
-            <p className="text-red-300" role="alert">
-              No se ha podido abrir este jardín.
-            </p>
-          )}
-          {selectedGardenId && (
+        {selectedGardenId && (
+          <aside
+            aria-busy={detail.isPending}
+            aria-label="Detalle del jardín seleccionado"
+            aria-live="polite"
+            className="garden-detail-sheet absolute inset-x-2 bottom-2 z-[600] max-h-[72%] overflow-y-auto rounded-[1.5rem] border border-[#cbdcc4] bg-[#f7f7e9]/95 p-4 shadow-2xl shadow-[#173825]/25 backdrop-blur-md sm:inset-x-5 sm:bottom-5 sm:rounded-[1.75rem] sm:p-6 lg:inset-y-4 lg:left-auto lg:right-4 lg:max-h-none lg:w-[clamp(26.25rem,42vw,42.5rem)] lg:p-7"
+            ref={detailPanelRef}
+            tabIndex={-1}
+          >
             <button
               aria-label="Cerrar detalle y volver al mapa"
-              className="mb-4 rounded-full border border-[#bfd2b7] bg-white px-4 py-2 text-sm text-[#315642]"
+              className="sticky top-0 z-10 ml-auto grid h-11 w-11 place-items-center rounded-full border border-[#bfd2b7] bg-white/95 text-xl text-[#315642] shadow-sm backdrop-blur transition hover:border-[#79a475] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3e7b52]"
               onClick={closeDetail}
               type="button"
             >
-              Cerrar
+              <span aria-hidden="true">×</span>
             </button>
-          )}
-          {detail.data && selectedGardenId && (
-            <GardenDetailCard compact garden={detail.data.data} />
-          )}
-        </aside>
+            {detail.isPending && (
+              <div className="grid min-h-56 place-items-center text-[#587060]" role="status">
+                Cargando detalle…
+              </div>
+            )}
+            {detail.isError && (
+              <div
+                className="mt-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-700"
+                role="alert"
+              >
+                No se ha podido abrir este jardín.
+              </div>
+            )}
+            {detail.data && <GardenDetailCard compact garden={detail.data.data} />}
+          </aside>
+        )}
       </div>
 
       {(gardens.data?.data.length ?? 0) > 0 && (

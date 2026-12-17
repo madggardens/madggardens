@@ -154,7 +154,7 @@ export function GardenDetailCard({
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-lg font-semibold text-stone-100">Evolución del jardín</h3>
                 <Link
-                  className="text-sm font-semibold text-lime-400 hover:text-lime-300"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-lime-400 hover:text-lime-300"
                   to={`/gardens/${garden.id}/history`}
                 >
                   Ver historial visual
@@ -210,7 +210,7 @@ export function GardenDetailCard({
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {garden.isOwner && (
               <Link
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-lime-400 px-4 py-2 text-center text-sm font-semibold text-stone-950 sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-lime-400 px-4 py-2 text-center text-sm font-semibold text-stone-950 sm:w-auto"
                 to={`/gardens/${garden.id}/edit`}
               >
                 Editar propuesta
@@ -219,7 +219,7 @@ export function GardenDetailCard({
 
             {canSuggest && garden.moderation === 'aprobado' && (
               <Link
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-[#83a77b] px-4 py-2 text-center text-sm font-semibold text-[#315642] sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#83a77b] px-4 py-2 text-center text-sm font-semibold text-[#315642] sm:w-auto"
                 to={`/gardens/${garden.id}/suggest`}
               >
                 Sugerir una mejora
@@ -228,7 +228,7 @@ export function GardenDetailCard({
 
             {garden.isAdmin && (
               <Link
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-stone-950 sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-amber-400 px-4 py-2 text-center text-sm font-semibold text-stone-950 sm:w-auto"
                 to={`/admin/gardens/${garden.id}/edit`}
               >
                 Administrar jardín
@@ -239,7 +239,7 @@ export function GardenDetailCard({
 
       {compact && (
         <Link
-          className="mt-6 inline-flex text-sm font-semibold text-lime-400 hover:text-lime-300"
+          className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300 sm:mt-6 sm:text-sm"
           to={`/gardens/${garden.id}`}
         >
           Abrir ficha completa →
@@ -248,7 +248,7 @@ export function GardenDetailCard({
 
       {!compact && photos.length === 0 && (
         <Link
-          className="mt-6 inline-flex text-sm font-semibold text-lime-400 hover:text-lime-300"
+          className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-lime-400 hover:text-lime-300"
           to={`/gardens/${garden.id}/history`}
         >
           Ver historial visual
