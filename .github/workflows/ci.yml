@@ -38,8 +38,11 @@ jobs:
       - run: npm run supabase:start
       - run: npm run db:setup
       - run: npm run db:test
+      - if: always()
+        run: npm run supabase:stop
 
   e2e:
+    needs: database
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,3 +54,5 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - if: always()
+        run: npm run supabase:stop
