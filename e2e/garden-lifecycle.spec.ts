@@ -99,7 +99,7 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
   await expect(publicPage.locator('.leaflet-container')).toBeFocused();
 
   await ownerPage.goto('/cuenta');
-  ownerPage.once('dialog', (dialog) => dialog.accept('ELIMINAR'));
+  ownerPage.once('dialog', (dialog) => dialog.accept('quiero eliminar mi cuenta'));
   await ownerPage.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
   await ownerPage.locator('summary').click();

@@ -50,7 +50,11 @@ function LocationPicker({
   });
 
   return value ? (
-    <Marker alt="Ubicación seleccionada" icon={locationMarkerIcon} position={[value[1], value[0]]} />
+    <Marker
+      alt="Ubicación seleccionada"
+      icon={locationMarkerIcon}
+      position={[value[1], value[0]]}
+    />
   ) : null;
 }
 
