@@ -3,6 +3,8 @@ import sharp from 'sharp';
 
 import { createMagicLink, readCredentials, type E2ECredentials } from './support';
 
+test.describe.configure({ retries: 0 });
+
 async function signIn(page: Page, account: E2ECredentials['owner']) {
   await page.goto(await createMagicLink(account.email));
   await expect(page).toHaveURL(/\/#?$/);
@@ -104,7 +106,7 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
   await ownerPage.getByRole('button', { name: 'Eliminar mi cuenta' }).click();
   await expect(ownerPage).toHaveURL(/\/$/);
   await ownerPage.locator('summary').click();
-  await expect(ownerPage.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(ownerPage.getByLabel('Iniciar sesión')).toBeVisible();
 
   await publicPage.goto(gardenPath);
   await expect(publicPage.getByRole('heading', { name: editedName })).toBeVisible();
