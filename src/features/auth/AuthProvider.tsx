@@ -19,22 +19,52 @@ export function AuthProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let active = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) {
-        setSession(data.session);
-        setIsLoading(false);
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) {
+        if (active) {
+          setSession(null);
+          setIsLoading(false);
+        }
+        return;
       }
+
+      const refreshed = await supabase.auth.refreshSession(data.session);
+      if (!active) return;
+      if (refreshed.error || !refreshed.data.session) {
+        await supabase.auth.signOut({ scope: 'local' });
+        if (active) {
+          setSession(null);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      setSession(refreshed.data.session);
+      setIsLoading(false);
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'INITIAL_SESSION') return;
       if (active) {
         setSession(nextSession);
         setIsLoading(false);
       }
     });
 
+    function handleInvalidSession() {
+      void supabase.auth.signOut({ scope: 'local' }).finally(() => {
+        if (active) {
+          setSession(null);
+          setIsLoading(false);
+        }
+      });
+    }
+
+    window.addEventListener('madggardens:auth-invalid', handleInvalidSession);
+
     return () => {
       active = false;
+      window.removeEventListener('madggardens:auth-invalid', handleInvalidSession);
       subscription.subscription.unsubscribe();
     };
   }, []);

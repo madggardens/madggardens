@@ -287,6 +287,18 @@ body {
   color: #2f7148;
 }
 
+.garden-location-marker-icon {
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 5px 8px rgb(31 70 43 / 32%));
+}
+
+.garden-location-marker-icon svg {
+  display: block;
+  height: 46px;
+  width: 38px;
+}
+
 .leaflet-control-zoom a {
   border-color: #d7e3cf !important;
   background: #fffef8 !important;

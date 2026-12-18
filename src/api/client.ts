@@ -24,6 +24,15 @@ import type {
   ReportCommentResponse,
   UpdateProfileRequest,
 } from '../../shared/contracts/comments';
+import {
+  appSuggestionListResponseSchema,
+  createAppSuggestionResponseSchema,
+} from '../../shared/contracts/app-suggestions';
+import type {
+  AppSuggestionListResponse,
+  CreateAppSuggestionRequest,
+  CreateAppSuggestionResponse,
+} from '../../shared/contracts/app-suggestions';
 import { apiErrorResponseSchema } from '../../shared/contracts/errors';
 import {
   weatherForecastResponseSchema,
@@ -75,6 +84,23 @@ export class ApiClientError extends Error {
   }
 }
 
+export function createAppSuggestion(
+  input: CreateAppSuggestionRequest,
+  accessToken: string,
+): Promise<CreateAppSuggestionResponse> {
+  return apiRequest('/api/app-suggestions', createAppSuggestionResponseSchema, {
+    accessToken,
+    body: input,
+    method: 'POST',
+  });
+}
+
+export function getAdminAppSuggestions(accessToken: string): Promise<AppSuggestionListResponse> {
+  return apiRequest('/api/admin/app-suggestions', appSuggestionListResponseSchema, {
+    accessToken,
+  });
+}
+
 export function searchPlants(query: string, signal?: AbortSignal): Promise<PlantSearchResponse> {
   const search = new URLSearchParams({ q: query });
   return apiRequest(`/api/plants?${search}`, plantSearchResponseSchema, { signal });
@@ -107,6 +133,13 @@ async function apiRequest<T>(path: string, schema: ZodType<T>, options: ApiReque
   if (!response.ok) {
     const parsedError = apiErrorResponseSchema.safeParse(body);
     if (parsedError.success) {
+      if (
+        response.status === 401 &&
+        ['AUTH_INVALID', 'AUTH_REQUIRED'].includes(parsedError.data.error.code) &&
+        typeof window !== 'undefined'
+      ) {
+        window.dispatchEvent(new Event('madggardens:auth-invalid'));
+      }
       throw new ApiClientError(
         response.status,
         parsedError.data.error.code,

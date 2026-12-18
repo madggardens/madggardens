@@ -12,6 +12,10 @@ import {
 } from '../../api/client';
 import { MAX_NICKNAME_LENGTH } from '../../../shared/contracts/comments';
 import { supabase } from '../../lib/supabase';
+import {
+  ACCOUNT_DELETION_CONFIRMATION,
+  confirmsAccountDeletion,
+} from './account-deletion-confirmation';
 import { useAuth } from './useAuth';
 
 export function AccountPage() {
@@ -74,9 +78,9 @@ export function AccountPage() {
   async function handleDeleteAccount() {
     if (!session) return;
     const confirmation = window.prompt(
-      'Esta acción elimina tu cuenta y tus propuestas privadas. Los jardines aprobados se conservarán sin asociación a tu usuario. Escribe ELIMINAR para continuar.',
+      `Esta acción elimina tu cuenta y tus propuestas privadas. Los jardines aprobados se conservarán sin asociación a tu usuario. Escribe exactamente “${ACCOUNT_DELETION_CONFIRMATION}” para continuar.`,
     );
-    if (confirmation !== 'ELIMINAR') return;
+    if (!confirmsAccountDeletion(confirmation)) return;
 
     setDeleteError(undefined);
     setIsDeletingAccount(true);
@@ -334,6 +338,9 @@ export function AccountPage() {
             Se eliminarán tus propuestas pendientes o rechazadas y sus fotografías privadas. Los
             jardines ya aprobados seguirán publicados, pero dejarán de estar asociados a tu cuenta.
             Tus comentarios se conservarán de forma anónima para no romper las conversaciones.
+          </p>
+          <p className="mt-3 max-w-xl text-sm font-semibold text-red-300">
+            Para confirmar tendrás que escribir “{ACCOUNT_DELETION_CONFIRMATION}”.
           </p>
           {deleteError && (
             <p className="mt-4 text-sm text-red-300" role="alert">

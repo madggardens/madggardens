@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import {
   getAdminGardens,
+  getAdminAppSuggestions,
   getReportedComments,
   getReviewableSuggestions,
   moderateCommentReport,
@@ -11,7 +12,14 @@ import {
 } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
 
-type AdminView = 'pending' | 'suggestions' | 'reports' | 'all';
+type AdminView = 'pending' | 'garden-suggestions' | 'app-suggestions' | 'reports' | 'all';
+
+const appSuggestionCategoryLabels = {
+  feature: 'Nueva función',
+  usability: 'Facilidad de uso',
+  accessibility: 'Accesibilidad',
+  other: 'Otra sugerencia',
+} as const;
 
 const moderationLabels = {
   pendiente: 'Pendiente',
@@ -37,10 +45,16 @@ export function AdminPage() {
     enabled: Boolean(session?.access_token) && view === 'all',
     retry: false,
   });
-  const suggestions = useQuery({
+  const gardenSuggestions = useQuery({
     queryKey: ['review-suggestions', session?.access_token],
     queryFn: () => getReviewableSuggestions(session!.access_token),
-    enabled: Boolean(session?.access_token) && view === 'suggestions',
+    enabled: Boolean(session?.access_token) && view === 'garden-suggestions',
+    retry: false,
+  });
+  const appSuggestions = useQuery({
+    queryKey: ['admin-app-suggestions', session?.access_token],
+    queryFn: () => getAdminAppSuggestions(session!.access_token),
+    enabled: Boolean(session?.access_token) && view === 'app-suggestions',
     retry: false,
   });
   const reports = useQuery({
@@ -128,7 +142,8 @@ export function AdminPage() {
           {(
             [
               ['pending', 'Pendientes'],
-              ['suggestions', 'Sugerencias'],
+              ['garden-suggestions', 'Cambios en jardines'],
+              ['app-suggestions', 'Ideas sobre la app'],
               ['reports', 'Comentarios denunciados'],
               ['all', 'Todos los jardines'],
             ] as const
@@ -154,25 +169,76 @@ export function AdminPage() {
           </p>
         )}
 
-        {view === 'suggestions' ? (
+        {view === 'app-suggestions' ? (
+          <section className="mt-8" aria-labelledby="app-suggestions-title">
+            <h2 className="text-2xl font-semibold" id="app-suggestions-title">
+              Ideas sobre la aplicación
+            </h2>
+            <p className="mt-2 text-sm text-[#687d6d]">
+              Sugerencias enviadas por las personas registradas, de más reciente a más antigua.
+            </p>
+            {appSuggestions.isPending && <p className="mt-5">Cargando sugerencias…</p>}
+            {appSuggestions.isError && (
+              <p className="mt-5 text-red-700" role="alert">
+                No se han podido cargar las sugerencias de la aplicación.
+              </p>
+            )}
+            {appSuggestions.data?.data.length === 0 && (
+              <p className="garden-card mt-5 rounded-2xl p-6 text-[#687d6d]">
+                Todavía no se ha recibido ninguna sugerencia.
+              </p>
+            )}
+            {appSuggestions.data && appSuggestions.data.data.length > 0 && (
+              <ul className="mt-5 space-y-4">
+                {appSuggestions.data.data.map((suggestion) => (
+                  <li className="garden-card rounded-2xl p-5 sm:p-6" key={suggestion.id}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <span className="rounded-full bg-[#e8f2e1] px-2.5 py-1 text-xs font-semibold text-[#3e6b4a]">
+                          {appSuggestionCategoryLabels[suggestion.category]}
+                        </span>
+                        <h3 className="mt-3 text-lg font-semibold">{suggestion.title}</h3>
+                      </div>
+                      <p className="text-sm text-[#687d6d]">
+                        {new Date(suggestion.createdAt).toLocaleString('es-ES')}
+                      </p>
+                    </div>
+                    <p className="mt-4 whitespace-pre-wrap leading-7 text-[#315642]">
+                      {suggestion.body}
+                    </p>
+                    <p className="mt-4 text-sm text-[#687d6d]">
+                      Enviada por{' '}
+                      {suggestion.authorNickname ??
+                        suggestion.authorEmail ??
+                        'una cuenta eliminada'}
+                      {suggestion.authorNickname && suggestion.authorEmail
+                        ? ` · ${suggestion.authorEmail}`
+                        : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : view === 'garden-suggestions' ? (
           <section className="mt-8" aria-labelledby="suggestions-title">
             <h2 className="text-2xl font-semibold" id="suggestions-title">
               Sugerencias pendientes
             </h2>
-            {suggestions.isPending && <p className="mt-5">Cargando sugerencias…</p>}
-            {suggestions.isError && (
+            {gardenSuggestions.isPending && <p className="mt-5">Cargando sugerencias…</p>}
+            {gardenSuggestions.isError && (
               <p className="mt-5 text-red-700" role="alert">
                 No tienes permisos de administración o la cola no está disponible.
               </p>
             )}
-            {suggestions.data?.data.length === 0 && (
+            {gardenSuggestions.data?.data.length === 0 && (
               <p className="garden-card mt-5 rounded-2xl p-6 text-[#687d6d]">
                 No hay sugerencias pendientes.
               </p>
             )}
-            {suggestions.data && suggestions.data.data.length > 0 && (
+            {gardenSuggestions.data && gardenSuggestions.data.data.length > 0 && (
               <ul className="mt-5 space-y-3">
-                {suggestions.data.data.map((suggestion) => (
+                {gardenSuggestions.data.data.map((suggestion) => (
                   <li className="garden-card rounded-2xl p-5" key={suggestion.id}>
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>

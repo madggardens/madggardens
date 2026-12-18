@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { AuthProvider } from './features/auth/AuthProvider';
 
-function renderApp() {
+function renderApp(initialEntry = '/') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -14,7 +14,7 @@ function renderApp() {
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[initialEntry]}>
           <App />
         </MemoryRouter>
       </AuthProvider>
@@ -51,5 +51,11 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Guerrilla Gardens' })).toBeInTheDocument();
     expect(screen.getByText('Jardines urbanos de Madrid')).toBeInTheDocument();
     expect(await screen.findByText('App activa')).toBeInTheDocument();
+  });
+
+  it('protects the suggestions page for registered users', async () => {
+    renderApp('/sugerencias');
+
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
   });
 });

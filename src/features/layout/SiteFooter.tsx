@@ -40,6 +40,9 @@ export function SiteFooter() {
           <Link className={linkClass} to="/gardens/new">
             Proponer un jardín
           </Link>
+          <Link className={linkClass} to="/sugerencias">
+            Sugerencias para la app
+          </Link>
           <Link className={linkClass} to="/acceso">
             Iniciar sesión
           </Link>
@@ -79,6 +82,14 @@ export function SiteFooter() {
             target="_blank"
           >
             Repositorio en GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            className="mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-[#ffdd00] px-4 py-2.5 text-sm font-bold text-[#3d3300] shadow-sm transition hover:bg-[#ffe538] focus-visible:outline-white"
+            href="https://buymeacoffee.com/marioguindb"
+            rel="noreferrer"
+            target="_blank"
+          >
+            <span aria-hidden="true">☕</span> Invítame a un café
           </a>
         </div>
       </div>

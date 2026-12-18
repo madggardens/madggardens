@@ -108,10 +108,18 @@ for (const account of testAccounts) {
   };
 
   if (existing) {
+    const needsUpdate =
+      existing.app_metadata.role !== account.role ||
+      existing.app_metadata.test_account !== true ||
+      !existing.email_confirmed_at;
+    if (!needsUpdate) {
+      process.stdout.write(`Verificada ${account.email} (${account.role}) en ${environment}.\n`);
+      continue;
+    }
+
     const result = await client.auth.admin.updateUserById(existing.id, {
       app_metadata: appMetadata,
       email_confirm: true,
-      password: testAccountPassword,
     });
     if (result.error) throw result.error;
     process.stdout.write(`Actualizada ${account.email} (${account.role}) en ${environment}.\n`);

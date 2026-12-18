@@ -63,6 +63,11 @@ const GardenMapPage = lazy(() =>
 const LegalPage = lazy(() =>
   import('./features/legal/LegalPage').then((module) => ({ default: module.LegalPage })),
 );
+const SuggestionsPage = lazy(() =>
+  import('./features/suggestions/SuggestionsPage').then((module) => ({
+    default: module.SuggestionsPage,
+  })),
+);
 
 async function getHealth() {
   const response = await fetch('/api/health', {
@@ -220,6 +225,14 @@ export function App() {
             <Route path="/acceso" element={<AuthPage mode="login" />} />
             <Route path="/registro" element={<AuthPage mode="register" />} />
             <Route path="/que-es" element={<AboutPage />} />
+            <Route
+              path="/sugerencias"
+              element={
+                <RequireAuth>
+                  <SuggestionsPage />
+                </RequireAuth>
+              }
+            />
             <Route path="/aviso-legal" element={<LegalPage kind="legal" />} />
             <Route path="/privacidad" element={<LegalPage kind="privacy" />} />
             <Route path="/cookies" element={<LegalPage kind="cookies" />} />

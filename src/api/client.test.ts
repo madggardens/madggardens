@@ -33,6 +33,8 @@ describe('API client', () => {
   });
 
   it('normalizes the API error contract', async () => {
+    const invalidSessionListener = vi.fn();
+    window.addEventListener('madggardens:auth-invalid', invalidSessionListener);
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -55,6 +57,8 @@ describe('API client', () => {
       code: 'AUTH_INVALID',
       requestId: '30000000-0000-4000-8000-000000000001',
     });
+    expect(invalidSessionListener).toHaveBeenCalledOnce();
+    window.removeEventListener('madggardens:auth-invalid', invalidSessionListener);
   });
 
   it('encodes map bounds and filters in the garden listing request', async () => {

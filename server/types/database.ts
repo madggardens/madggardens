@@ -5,6 +5,28 @@ export type Database = {
     Tables: Record<never, never>;
     Views: Record<never, never>;
     Functions: {
+      create_app_suggestion: {
+        Args: {
+          p_submitted_by: string;
+          p_category: 'feature' | 'usability' | 'accessibility' | 'other';
+          p_title: string;
+          p_body: string;
+        };
+        Returns: string;
+      };
+      list_app_suggestions: {
+        Args: { p_limit?: number };
+        Returns: {
+          id: string;
+          submitted_by: string | null;
+          author_nickname: string | null;
+          author_email: string | null;
+          category: 'feature' | 'usability' | 'accessibility' | 'other';
+          title: string;
+          body: string;
+          created_at: string;
+        }[];
+      };
       list_public_gardens: {
         Args: {
           p_min_longitude: number;

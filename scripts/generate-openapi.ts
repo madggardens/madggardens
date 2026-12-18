@@ -8,6 +8,11 @@ import { createDocument } from 'zod-openapi';
 
 import { currentUserResponseSchema, deleteAccountResponseSchema } from '../shared/contracts/auth';
 import {
+  appSuggestionListResponseSchema,
+  createAppSuggestionRequestSchema,
+  createAppSuggestionResponseSchema,
+} from '../shared/contracts/app-suggestions';
+import {
   commentIdParamsSchema,
   createGardenCommentRequestSchema,
   createGardenCommentResponseSchema,
@@ -137,6 +142,53 @@ const document = createDocument({
           },
           '409': {
             description: 'El nick ya está ocupado',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/app-suggestions': {
+      post: {
+        summary: 'Envía una sugerencia sobre la aplicación',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          content: { 'application/json': { schema: createAppSuggestionRequestSchema } },
+        },
+        responses: {
+          '201': {
+            description: 'Sugerencia registrada',
+            content: { 'application/json': { schema: createAppSuggestionResponseSchema } },
+          },
+          '400': {
+            description: 'Contenido no válido',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '401': {
+            description: 'Sesión ausente, inválida o caducada',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '429': {
+            description: 'Demasiadas sugerencias en poco tiempo',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/admin/app-suggestions': {
+      get: {
+        summary: 'Lista las sugerencias sobre la aplicación',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Sugerencias ordenadas de más reciente a más antigua',
+            content: { 'application/json': { schema: appSuggestionListResponseSchema } },
+          },
+          '401': {
+            description: 'Sesión ausente, inválida o caducada',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+          '403': {
+            description: 'El usuario no es administrador',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
         },
