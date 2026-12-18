@@ -1,95 +1,135 @@
 # Despliegue y operación
 
-Esta guía cubre Preview y producción. Usa proyectos separados de Supabase y Upstash para evitar que
-una prueba o migración de Preview afecte a datos reales.
+La producción oficial se sirve desde un servidor propio mediante Node.js, `systemd` y un túnel de
+Cloudflare:
 
-## 1. Preparar los servicios
+```text
+https://madggardens.ginkgosoft.es
+  -> cloudflared-madggardens.service
+  -> http://127.0.0.1:3001
+  -> madggardens.service
+  -> /srv/madggardens/current/.output/server/index.mjs
+```
 
-1. Crea un proyecto Supabase de staging y otro de producción en la misma región que Vercel.
-2. Vincula el repositorio con Vercel. La rama `main` será producción y cada pull request tendrá un
-   Preview.
-3. Crea una base Redis de Upstash por entorno.
-4. Crea una clave de MapTiler restringida a los dominios exactos de cada entorno.
-5. Configura SMTP y Google OAuth en cada proyecto Supabase. Añade como redirecciones permitidas
-   `https://<dominio>/auth/callback` y las URL de Preview que vayas a validar.
+GitHub Actions ejecuta las comprobaciones, pero no despliega. El repositorio no debe conectarse a
+ninguna plataforma de despliegue automático. Cada publicación en producción requiere crear y
+activar expresamente una release en el servidor.
+
+## 1. Requisitos del servidor
+
+- Node.js 24 para Linux x64.
+- Usuario de sistema `madggardens` sin acceso interactivo.
+- Variables en `/etc/madggardens/madggardens.env`, con acceso restringido.
+- Releases en `/srv/madggardens/releases/<commit>`.
+- Enlace `/srv/madggardens/current` a la release activa.
+- `madggardens.service` escuchando solo en `127.0.0.1:3001`.
+- `cloudflared-madggardens.service` publicando el dominio oficial.
+- `madggardens-cleanup.timer` ejecutando la limpieza diaria.
+
+La instalación detallada de las unidades y del túnel está documentada en
+[`local-production-migration.md`](local-production-migration.md).
 
 ## 2. Variables de entorno
 
-Configura en Vercel las variables descritas en `.env.example`. Las variables `VITE_*` son públicas;
-ningún secreto puede usar ese prefijo. El resto debe permanecer solo en el servidor.
+Completa las variables descritas en `.env.example`. Las variables `VITE_*` se incluyen en el bundle
+y nunca deben contener secretos. El resto permanece exclusivamente en el servidor.
 
-- `APP_BASE_URL`: URL canónica exacta y con HTTPS.
-- `VITE_GOOGLE_ANALYTICS_ID`: ID `G-...` del flujo web de GA4. Si se deja vacío, Analytics no se
-  carga. Es un identificador público, no un secreto.
-- `ALLOWED_ORIGINS`: orígenes exactos separados por comas, sin rutas.
-- `CURSOR_SIGNING_SECRET`, `CRON_SECRET` y `MONITORING_SECRET`: valores aleatorios diferentes de al
-  menos 32 caracteres.
-- `CRON_SECRET`: Vercel lo envía como Bearer al cron configurado en `vercel.json`.
-- `MONITORING_SECRET`: solo para el monitor que consulta `/api/ready`.
+- `APP_BASE_URL`: `https://madggardens.ginkgosoft.es` en producción.
+- `ALLOWED_ORIGINS`: lista exacta de orígenes permitidos.
+- `SUPABASE_URL` y `SUPABASE_SECRET_KEY`: acceso de servidor a Supabase.
+- `CURSOR_SIGNING_SECRET`, `CRON_SECRET` y `MONITORING_SECRET`: secretos independientes.
+- `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`: limitación distribuida de peticiones.
 
-Genera secretos con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-No reutilices claves de Supabase ni copies secretos entre staging y producción.
+Valida el archivo sin mostrar secretos:
 
-Descarga las variables de Preview sin versionarlas y valídalas antes de desplegar:
-
-```cmd
-vercel env pull .env.preview.local --environment=preview
-npm run check:deploy-env -- --env-file=.env.preview.local
+```bash
+npm run check:deploy-env -- --env-file=/etc/madggardens/madggardens.env
 ```
 
-Repite el proceso con `--environment=production` y un fichero `.env.production.local`. Los ficheros
-`.env*.local` están excluidos de Git.
+## 3. Base de datos
 
-## 3. Base de datos y administradores
+Revisa siempre el proyecto remoto antes de aplicar una migración:
 
-Vincula la CLI con el proyecto correcto y revisa siempre el destino antes de aplicar migraciones:
-
-```cmd
+```bash
 npx supabase link --project-ref REFERENCIA_DEL_PROYECTO
 npx supabase migration list
 npx supabase db push --dry-run
 npx supabase db push
 ```
 
-No ejecutes `db:setup` contra staging o producción: reconstruye la base y elimina datos. Después del
-primer acceso de las dos personas administradoras, promuévelas desde una terminal con las variables
-del entorno cargadas:
+No ejecutes `db:setup` contra staging o producción: reconstruye la base y elimina datos. Las
+migraciones de producción deben ser retrocompatibles y preceder a la activación del código que las
+utiliza.
 
-```cmd
-npm run set-admin -- --email persona@example.com
+## 4. Preparar una release
+
+Despliega únicamente un commit publicado que tenga los jobs `verify`, `database` y `e2e` en verde.
+En el servidor:
+
+```bash
+commit=COMMIT_COMPLETO
+release=/srv/madggardens/releases/$commit
+export PATH=/opt/node-v24/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+runuser -u madggardens -- git clone --no-checkout https://github.com/madggardens/madggardens.git "$release"
+runuser -u madggardens -- git -C "$release" checkout --detach "$commit"
+cd "$release"
+runuser -u madggardens -- npm ci
+set -a
+. /etc/madggardens/madggardens.env
+set +a
+HOME=/srv/madggardens runuser -u madggardens --preserve-environment -- npm run check:deploy-env
+HOME=/srv/madggardens runuser -u madggardens --preserve-environment -- npm run build
 ```
 
-## 4. Validar Preview y producción
+El build debe realizarse en Linux para que las dependencias nativas de Sharp coincidan con el
+servidor. Comprueba que exista `.output/server/index.mjs` antes de activar la release.
 
-Con `APP_BASE_URL` y `MONITORING_SECRET` del entorno cargados, ejecuta:
+## 5. Activar y validar
 
-```cmd
+Guarda primero el destino anterior para poder volver atrás:
+
+```bash
+previous_release=$(readlink -f /srv/madggardens/current)
+new_release=/srv/madggardens/releases/COMMIT_COMPLETO
+
+ln -sfn "$new_release" /srv/madggardens/current
+chown -h madggardens:madggardens /srv/madggardens/current
+systemctl restart madggardens.service
+```
+
+Espera a que Node empiece a escuchar y valida:
+
+```bash
+systemctl is-active madggardens.service cloudflared-madggardens.service
+curl --fail --silent --show-error http://127.0.0.1:3001/api/health
+curl --fail --silent --show-error https://madggardens.ginkgosoft.es/api/health
 npm run verify:deployment
 ```
 
-La comprobación valida liveness, conexión a PostgreSQL y Storage, presencia de ambos buckets y
-cabeceras de seguridad. Después realiza manualmente el recorrido crítico: magic link, alta con foto,
-moderación con otra cuenta, aparición en el mapa, edición y retirada pública.
+`/api/ready` requiere `Authorization: Bearer <MONITORING_SECRET>`. Revisa además el recorrido crítico:
+autenticación, alta con foto, moderación, edición, sugerencias y eliminación de cuenta.
 
-El monitor externo puede consultar `/api/health` sin credenciales para liveness y `/api/ready` con
-`Authorization: Bearer <MONITORING_SECRET>` para readiness. Alerta si readiness falla, el porcentaje
-de `5xx` supera el 2 % durante cinco minutos o el cron no termina en 36 horas.
+No reinicies `lendin-api.service`, `cloudflared.service` ni MySQL durante este despliegue.
 
-## 5. Promoción y rollback
+## 6. Rollback
 
-Promueve a producción únicamente un commit que haya pasado CI y el recorrido de Preview. Las
-migraciones deben ser compatibles hacia atrás: primero amplía el esquema, despliega el código y
-retira columnas antiguas en una entrega posterior.
+Si falla el arranque o la validación, restaura el enlace anterior:
 
-Para revertir la aplicación, vuelve a desplegar en Vercel el último deployment sano. No reviertas una
-migración destructivamente; crea una migración correctora y pruébala primero en staging.
+```bash
+ln -sfn "$previous_release" /srv/madggardens/current
+chown -h madggardens:madggardens /srv/madggardens/current
+systemctl restart madggardens.service
+curl --fail --silent --show-error http://127.0.0.1:3001/api/health
+```
 
-## 6. Rotación y restauración
+Conserva al menos la release anterior. No reviertas destructivamente una migración ya aplicada;
+crea una migración correctora compatible.
 
-- Rota de inmediato cualquier secreto expuesto. Actualiza primero Vercel/servicio consumidor,
-  despliega y revoca después el valor anterior.
-- Rota trimestralmente los secretos operativos y las claves de terceros. Al rotar
-  `CURSOR_SIGNING_SECRET`, los cursores existentes dejan de ser válidos, algo aceptable.
-- Mantén copia diaria de Supabase con RPO de 24 horas y RTO de 8 horas.
-- Ensaya trimestralmente la restauración en un proyecto aislado: restaura, aplica migraciones
-  pendientes, ejecuta las pruebas SQL y comprueba `/api/ready`. Nunca ensayes sobre producción.
+## 7. Operación
+
+- Comprueba `systemctl --failed`, el espacio en disco y los journals periódicamente.
+- Supervisa `/api/health` y `/api/ready` desde fuera de la red local.
+- Mantén copias de seguridad de Supabase con RPO y RTO documentados.
+- Rota los secretos operativos y las claves de terceros.
+- Prueba trimestralmente el rollback de aplicación y la restauración de datos.

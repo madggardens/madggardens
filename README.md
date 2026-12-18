@@ -94,6 +94,10 @@ La API publica su especificación en [`docs/openapi.json`](docs/openapi.json). L
 registrados pueden enviar ideas sobre la aplicación desde `/sugerencias`; los administradores las
 reciben en una sección específica de su panel.
 
+La producción oficial se sirve desde infraestructura propia. GitHub Actions valida los cambios, pero
+los pushes no despliegan automáticamente la aplicación; consulta la guía de despliegue para preparar
+y activar una release de forma explícita.
+
 ## Licencia
 
 Este proyecto se distribuye bajo la [GNU General Public License v3.0](LICENSE).

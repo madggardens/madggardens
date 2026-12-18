@@ -26,17 +26,17 @@ Quedan fuera del MVP: notificaciones push, modo sin conexión, gamificación, an
 
 ## 2. Arquitectura
 
-| Capa     | Tecnología                                 | Responsabilidad                                |
-| -------- | ------------------------------------------ | ---------------------------------------------- |
-| Web      | React + Vite + TypeScript                  | SPA, formularios y estado de sesión            |
-| UI       | Tailwind CSS                               | Estilos                                        |
-| Mapa     | Leaflet + React Leaflet                    | Mapa, marcadores y viewport                    |
-| API      | Nitro + Vercel Functions en TypeScript     | Routing, autorización, validación y moderación |
-| Datos    | Supabase PostgreSQL + PostGIS              | Persistencia y consultas geoespaciales         |
-| Auth     | Supabase Auth                              | Sesiones y proveedores de identidad            |
-| Ficheros | Supabase Storage                           | Originales privados y derivados públicos       |
-| Pruebas  | Vitest + Testing Library + Playwright      | Unitarias, integración y E2E                   |
-| Entrega  | GitHub Actions + integración Git de Vercel | CI y despliegues preview/producción            |
+| Capa     | Tecnología                            | Responsabilidad                                |
+| -------- | ------------------------------------- | ---------------------------------------------- |
+| Web      | React + Vite + TypeScript             | SPA, formularios y estado de sesión            |
+| UI       | Tailwind CSS                          | Estilos                                        |
+| Mapa     | Leaflet + React Leaflet               | Mapa, marcadores y viewport                    |
+| API      | Nitro + Node.js 24 en TypeScript      | Routing, autorización, validación y moderación |
+| Datos    | Supabase PostgreSQL + PostGIS         | Persistencia y consultas geoespaciales         |
+| Auth     | Supabase Auth                         | Sesiones y proveedores de identidad            |
+| Ficheros | Supabase Storage                      | Originales privados y derivados públicos       |
+| Pruebas  | Vitest + Testing Library + Playwright | Unitarias, integración y E2E                   |
+| Entrega  | GitHub Actions + servidor propio      | CI, releases atómicas y rollback               |
 
 ```text
 Navegador (React + Leaflet)
@@ -44,13 +44,13 @@ Navegador (React + Leaflet)
   └── /api/* (Bearer access token cuando sea necesario)
           │
           ▼
-     Vercel Functions
+     Node.js/Nitro en 127.0.0.1:3001
        ├── valida usuario y permisos
        ├── PostgreSQL + PostGIS
        └── Supabase Storage
 ```
 
-La clave secreta de Supabase solo existe en las Functions. El navegador recibe únicamente la URL del proyecto y la clave publicable.
+La clave secreta de Supabase solo existe en el proceso de servidor. El navegador recibe únicamente la URL del proyecto y la clave publicable.
 
 ### 2.1 Decisiones de implementación
 
@@ -60,8 +60,8 @@ La clave secreta de Supabase solo existe en las Functions. El navegador recibe �
 - Estado remoto y caché: TanStack Query. El estado local permanece en React; no se añade un store global al MVP.
 - Formularios: React Hook Form con esquemas Zod compartidos.
 - Contratos: Zod es la fuente de verdad y genera OpenAPI en `docs/openapi.json`; CI falla si el artefacto queda desactualizado.
-- API: Nitro aporta routing por fichero y handlers Web Standard; no se mezclan handlers Vercel clásicos con handlers Nitro.
-- Rate limiting distribuido: Upstash Redis mediante variables REST; nunca memoria local de una Function.
+- API: Nitro aporta routing por fichero y handlers Web Standard sobre Node.js.
+- Rate limiting distribuido: Upstash Redis mediante variables REST; la memoria local no es autoritativa.
 - Procesado de imágenes: Sharp en runtime Node.js.
 - Teselas de producción: MapTiler Cloud con clave pública restringida por dominio. `tile.openstreetmap.org` se admite solo en desarrollo manual.
 
@@ -110,7 +110,7 @@ La clave secreta de Supabase solo existe en las Functions. El navegador recibe �
 ├── .env.example
 ├── nitro.config.ts
 ├── package.json
-├── vercel.json
+├── deploy/
 └── vite.config.ts
 ```
 
@@ -378,7 +378,7 @@ No registrar tokens, claves, URLs firmadas ni cabeceras `Authorization`.
 ### 6.1 Proveedores y administración inicial
 
 - MVP: email mediante magic link/OTP y Google OAuth. No se implementan contraseñas propias ni GitHub OAuth.
-- Configurar URLs de retorno separadas para local, Preview y producción; una URL no incluida se rechaza.
+- Configurar URLs de retorno separadas para desarrollo, pruebas y producción; una URL no incluida se rechaza.
 - `scripts/set-admin.ts --email <email>` busca un usuario existente y modifica únicamente `app_metadata.role` con la clave secreta. El script exige confirmación interactiva salvo en CI, registra quién realizó la operación fuera de la aplicación y nunca imprime claves.
 - La aplicación no permite promocionar administradores. Para evitar un único punto de fallo se provisionan dos cuentas admin antes del lanzamiento.
 - Un admin debe cerrar sesión o refrescarla tras cambiar su rol. Cada ruta admin vuelve a comprobar el claim en servidor.
@@ -460,8 +460,8 @@ MONITORING_SECRET=
 
 - `.env.example` solo contiene nombres y valores ficticios.
 - `.env.local` está ignorado por Git.
-- Hay valores separados para Development, Preview y Production.
-- Preview usa un proyecto Supabase de staging sin datos reales; producción tiene su propio proyecto. El desarrollo usa Supabase CLI local.
+- Hay valores separados para desarrollo, pruebas y producción.
+- Las pruebas usan Supabase local o un proyecto de staging sin datos reales; producción tiene su propio proyecto.
 - Las claves públicas de MapTiler se restringen por dominio aunque aparezcan en el bundle.
 - Se rota inmediatamente cualquier secreto publicado por accidente.
 
@@ -484,7 +484,7 @@ Scripts mínimos: `dev`, `build`, `preview`, `typecheck`, `lint`, `format:check`
 - Staging y producción son proyectos separados. Un workflow con GitHub Environments y aprobación aplica `supabase db push` usando secretos de ese entorno.
 - Las migraciones de producción son retrocompatibles. Cambios destructivos usan patrón expand/contract en dos releases, de modo que el orden entre migración y despliegue web no rompa la aplicación.
 - Una comprobación semanal compara el esquema remoto con las migraciones y alerta de drift.
-- El `vercel.json` define el fallback de la SPA sin interceptar `/api/*`, el cron diario y las cabeceras de seguridad. CI prueba un deep link de React Router y una ruta API en Preview.
+- Nitro sirve el fallback de la SPA sin interceptar `/api/*`; un timer de `systemd` ejecuta la limpieza diaria y CI prueba las rutas web y API.
 
 ## 11. Pruebas y aceptación
 
@@ -524,7 +524,9 @@ La CI ejecuta typecheck, lint, pruebas, build y migraciones de comprobación. El
 
 ## 12. CI/CD
 
-GitHub Actions valida cada pull request y push a `main`. La integración Git de Vercel crea previews y despliega producción al fusionar en `main`; no hace falta una Action de Vercel con tokens duplicados.
+GitHub Actions valida cada pull request y push a `main`, pero no despliega. Producción utiliza una
+release identificada por commit, compilada en Linux y activada expresamente mediante el enlace
+`/srv/madggardens/current`.
 
 ```yaml
 name: CI
@@ -559,10 +561,10 @@ Otro job instala Supabase CLI, ejecuta `supabase start`, `npm run db:setup` y `n
 
 ### 12.1 Entornos y entrega
 
-- Pull request: CI completa y Preview de Vercel conectado a Supabase staging.
-- `main`: producción. Solo admite merge con CI, revisión y rama protegida.
+- Pull request: CI completa con Supabase efímero y pruebas E2E.
+- `main`: rama candidata a producción. Un push no activa despliegues externos.
 - Migraciones: workflow manual/protegido por environment; después se verifica salud y se promueve el despliegue.
-- Rollback de aplicación: redeploy del último build sano. Las migraciones no se revierten automáticamente; deben ser compatibles hacia atrás y corregirse con una migración nueva.
+- Rollback de aplicación: restaurar el enlace `current` a la release sana anterior. Las migraciones no se revierten automáticamente; deben ser compatibles hacia atrás y corregirse con una migración nueva.
 - `/api/health` comprueba que el proceso responde, sin consultar dependencias. `/api/ready` verifica conexión mínima a base/Storage y queda protegido mediante `MONITORING_SECRET`.
 - `npm run check:deploy-env` rechaza placeholders, HTTP, proyectos cruzados y secretos operativos reutilizados. `npm run verify:deployment` valida un entorno ya desplegado. El procedimiento completo está en `docs/deployment.md`.
 
@@ -589,7 +591,7 @@ Otro job instala Supabase CLI, ejecuta `supabase start`, `npm run db:setup` y `n
 6. Implementar subida firmada y alta transaccional.
 7. Implementar edición, borrado lógico, procesado y moderación.
 8. Añadir E2E, rate limit, cabeceras y observabilidad.
-9. Provisionar dos admins, conectar Vercel y validar Preview.
+9. Provisionar dos admins, instalar las unidades del servidor y validar el dominio público.
 10. Revisar seguridad/privacidad, ensayar restauración y fusionar por pull request.
 
 ## 15. Definición de terminado
@@ -599,7 +601,7 @@ Otro job instala Supabase CLI, ejecuta `supabase start`, `npm run db:setup` y `n
 - No hay secretos en bundle, repositorio ni logs.
 - Las comprobaciones geográficas son atómicas, usan 25 m e índice espacial.
 - Originales y fotos pendientes no son públicas; solo derivados procesados de aprobadas lo son.
-- CI está verde y Preview validado.
+- CI está verde y la release candidata está validada.
 - Hay runbooks de despliegue, rollback, rotación y restauración.
 - Accesibilidad básica y política de privacidad están revisadas.
 
@@ -615,10 +617,9 @@ Otro job instala Supabase CLI, ejecuta `supabase start`, `npm run db:setup` y `n
 - [PostGIS ST_DWithin](https://postgis.net/docs/ST_DWithin.html)
 - [PostGIS: índices espaciales](https://postgis.net/documentation/faq/spatial-indexes/)
 - [Node.js: versiones y estado LTS](https://nodejs.org/en/about/previous-releases)
-- [Vercel con Vite](https://vercel.com/docs/frameworks/frontend/vite)
-- [Vercel: Vite + Nitro](https://vercel.com/docs/frameworks/full-stack/vite-with-nitro)
-- [Despliegues Git de Vercel](https://vercel.com/docs/git)
-- [Vercel Cron Jobs](https://vercel.com/docs/cron-jobs)
+- [Node.js](https://nodejs.org/docs/latest-v24.x/api/)
+- [systemd](https://systemd.io/)
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 - [Upstash Ratelimit](https://upstash.com/docs/redis/sdks/ratelimit-ts/overview)
 - [React Leaflet](https://react-leaflet.js.org/)
 - [Política de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)

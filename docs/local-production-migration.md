@@ -4,9 +4,8 @@ Esta guía describe cómo ejecutar Madggardens en la máquina `192.168.1.75` y p
 `https://madggardens.ginkgosoft.es` sin modificar ni interrumpir la aplicación Lendin que ya está en
 servicio.
 
-La migración se plantea por fases, conserva Vercel como vía de retorno hasta terminar la validación y
-mantiene Supabase y Upstash alojados en la nube. No se debe autoalojar Supabase como parte de esta
-migración.
+La migración se completó y el alojamiento anterior quedó retirado. Supabase y Upstash continúan
+alojados en la nube; no se autoalojan como parte de esta instalación.
 
 ## 1. Objetivo y arquitectura
 
@@ -64,7 +63,7 @@ Durante esta migración:
 3. No reutilizar el usuario `lendin` para ejecutar Madggardens.
 4. No guardar secretos en Git, en el historial del shell ni en unidades `systemd` legibles por todos.
 5. No abrir puertos en el router ni escuchar en `0.0.0.0`.
-6. No retirar Vercel hasta que la nueva instalación haya superado todas las comprobaciones.
+6. Conservar al menos una release local anterior hasta que la nueva supere todas las comprobaciones.
 7. No aplicar migraciones destructivas a Supabase. Nunca ejecutar `npm run db:setup` contra
    producción.
 8. Si una comprobación previa no coincide con esta guía, detenerse e investigar antes de continuar.
@@ -83,8 +82,8 @@ La secuencia segura es:
 5. Crear y probar un túnel separado.
 6. Cambiar los nameservers del dominio.
 7. Validar desde Internet.
-8. Mantener Vercel disponible durante un periodo de observación.
-9. Retirar Vercel únicamente mediante una decisión posterior y explícita.
+8. Mantener la release local anterior durante un periodo de observación.
+9. Retirar el alojamiento externo anterior cuando el servidor propio esté validado.
 
 ## 5. Preparar la release
 
@@ -157,7 +156,7 @@ Antes de cambiar DNS:
 1. Exportar o capturar todos los registros de la zona en Hostinger.
 2. Registrar los nameservers actuales.
 3. Identificar y copiar registros `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `CAA`, DKIM, SPF y DMARC.
-4. Documentar la configuración actual de Supabase Auth, MapTiler, Vercel y Upstash.
+4. Documentar la configuración actual de Supabase Auth, MapTiler, Cloudflare y Upstash.
 5. Confirmar que se tiene acceso administrativo a Cloudflare y al registrador del dominio.
 
 No copiar a este documento claves, tokens ni contraseñas.
@@ -363,9 +362,9 @@ ss -lntup | grep -E ':(3001|8080|3306)\b'
 Los dos servicios de aplicación deben escuchar en puertos distintos y Madggardens debe escuchar solo
 en `127.0.0.1`.
 
-## 12. Sustituir el cron de Vercel
+## 12. Ejecutar la limpieza programada
 
-El cron de Vercel llama diariamente a `/api/cron/cleanup`. Se sustituirá por un timer propio.
+Un timer propio llama diariamente a `/api/cron/cleanup` sin depender de una plataforma externa.
 
 Crear `/etc/madggardens/cleanup.curl.conf` con el secreto real:
 
@@ -497,7 +496,7 @@ Antes de la prueba pública:
    `https://madggardens.ginkgosoft.es`.
 2. Añadir `https://madggardens.ginkgosoft.es/cuenta` a la lista de redirecciones permitidas. La
    aplicación utiliza `/cuenta` para magic link y OAuth.
-3. Mantener temporalmente las redirecciones de Vercel mientras exista la posibilidad de rollback.
+3. Retirar de Supabase las redirecciones de alojamientos que ya no se utilicen.
 4. Si se usa Google OAuth, conservar el callback de Supabase
    `https://PROYECTO.supabase.co/auth/v1/callback` en Google Cloud.
 5. Añadir `https://madggardens.ginkgosoft.es` a los orígenes permitidos de la clave MapTiler.
@@ -511,7 +510,7 @@ Solo realizar esta fase cuando:
 - Madggardens responde correctamente en `127.0.0.1:3001`;
 - ambos túneles están activos;
 - Cloudflare contiene todos los registros DNS existentes;
-- la aplicación de Vercel sigue disponible;
+- la aplicación responde desde el servidor propio y existe una release local anterior;
 - se ha registrado el procedimiento de rollback.
 
 En el registrador, cambiar los nameservers de `ginkgosoft.es` por los asignados por Cloudflare. No
@@ -621,7 +620,7 @@ Si se confirma que Cloudflare no sirve correctamente la zona completa:
 1. Restaurar en el registrador los nameservers anteriores anotados.
 2. No borrar la zona de Cloudflare hasta completar el diagnóstico.
 3. Comprobar especialmente correo, web y registros TXT.
-4. Mantener Vercel disponible mediante su URL propia durante la recuperación.
+4. Mantener activa la última release local sana durante la recuperación.
 
 La reversión de nameservers también puede tardar en propagarse.
 
@@ -671,4 +670,4 @@ Después de la migración:
 - [ ] `/api/health` y `/api/ready` funcionan a través de HTTPS.
 - [ ] Autenticación, fotografías, mapa y moderación funcionan.
 - [ ] Existe una release anterior y un procedimiento de rollback probado.
-- [ ] Vercel continúa disponible durante el periodo de observación.
+- [x] El alojamiento externo anterior está desvinculado del repositorio.

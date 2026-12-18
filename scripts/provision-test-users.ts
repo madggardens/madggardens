@@ -21,12 +21,7 @@ function readEnvironment(): TestEnvironment {
 function assertSafeTarget(environment: TestEnvironment, supabaseUrl: string) {
   const host = new URL(supabaseUrl).hostname;
   const isLocal = host === 'localhost' || host === '127.0.0.1';
-  const deploymentEnvironment = (
-    process.env.VERCEL_TARGET_ENV ??
-    process.env.VERCEL_ENV ??
-    process.env.APP_ENV ??
-    ''
-  ).toLowerCase();
+  const deploymentEnvironment = (process.env.APP_ENV ?? '').toLowerCase();
 
   if (environment === 'local' && !isLocal) {
     throw new Error('El aprovisionamiento local solo puede apuntar a localhost o 127.0.0.1.');
@@ -40,9 +35,7 @@ function assertSafeTarget(environment: TestEnvironment, supabaseUrl: string) {
     if (isLocal)
       throw new Error('El aprovisionamiento de staging no puede apuntar a una base local.');
     if (deploymentEnvironment && !['preview', 'staging'].includes(deploymentEnvironment)) {
-      throw new Error(
-        'Staging requiere VERCEL_ENV, VERCEL_TARGET_ENV o APP_ENV con valor preview/staging.',
-      );
+      throw new Error('Staging requiere APP_ENV con valor preview o staging.');
     }
   }
 }

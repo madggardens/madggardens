@@ -86,7 +86,7 @@ proyecto y a los proveedores que utilizas.
    npm run check:deploy-env -- --env-file=.env.production.local
    ```
 
-5. Registra en Supabase las URL exactas de redirección de Preview y producción.
+5. Registra en Supabase las URL exactas de redirección de desarrollo, pruebas y producción.
 6. Si activas Google Analytics, mantén el consentimiento previo y actualiza la política de
    privacidad.
 
@@ -113,6 +113,9 @@ Comprueba manualmente que un punto interior se acepta, uno exterior se rechaza, 
 son públicas antes de moderarse y los roles de usuario y administrador no se pueden intercambiar.
 Después sigue la [guía de despliegue](docs/deployment.md) y ejecuta la verificación contra el entorno
 publicado.
+
+El proyecto no incluye despliegue automático. El fork debe documentar su propio servidor, dominio,
+servicio de proceso, proxy o túnel, copias de seguridad y procedimiento de rollback.
 
 ## 7. Mantén tu fork
 
