@@ -48,7 +48,6 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
   await expect(
     otherPage.getByRole('heading', { name: 'No se ha encontrado el jardín' }),
   ).toBeVisible();
-  await otherContext.close();
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
@@ -61,8 +60,8 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
   await proposal.getByRole('button', { name: 'Aprobar' }).click();
   await expect(proposal).toBeHidden();
 
-  const publicContext = await browser.newContext();
-  const publicPage = await publicContext.newPage();
+  const publicContext = otherContext;
+  const publicPage = otherPage;
   await publicPage.goto(gardenPath);
   await expect(publicPage.getByRole('heading', { name: uniqueName })).toBeVisible();
   await expect(publicPage.getByRole('img', { name: `Fotografía de ${uniqueName}` })).toBeVisible();
