@@ -3,14 +3,104 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Mapa comunitario de jardines urbanos de Madrid" />
+    <meta
+      name="description"
+      content="Mapa colaborativo de jardines de guerrilla, jardines urbanos y espacios verdes vecinales de Madrid. Descubre iniciativas cercanas y participa en su cuidado."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#315642" />
+    <meta name="msapplication-TileColor" content="#315642" />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
     <meta name="google-site-verification" content="uOMLXYk2XMI_VTCtjft5sAsJnpJBuBiVAmIFgnIGlJM" />
-    <link rel="icon" type="image/png" href="/guerrilla-gardens-monogram.png" />
-    <link rel="apple-touch-icon" href="/guerrilla-gardens-monogram.png" />
-    <title>Guerrilla Gardens Madrid</title>
+    <link rel="canonical" href="https://madggardens.ginkgosoft.es/" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Guerrilla Gardens Madrid" />
+    <meta property="og:title" content="Mapa de jardines de guerrilla en Madrid" />
+    <meta
+      property="og:description"
+      content="Descubre jardines urbanos, jardines vecinales e iniciativas de jardinería de guerrilla en Madrid."
+    />
+    <meta property="og:url" content="https://madggardens.ginkgosoft.es/" />
+    <meta property="og:image" content="https://madggardens.ginkgosoft.es/social-card.png" />
+    <meta
+      property="og:image:secure_url"
+      content="https://madggardens.ginkgosoft.es/social-card.png"
+    />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Guerrilla Gardens Madrid, mapa de jardines de guerrilla, urbanos y vecinales"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://madggardens.ginkgosoft.es/social-card.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Guerrilla Gardens Madrid, mapa de jardines de guerrilla, urbanos y vecinales"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://madggardens.ginkgosoft.es/#website",
+            "url": "https://madggardens.ginkgosoft.es/",
+            "name": "Guerrilla Gardens Madrid",
+            "alternateName": [
+              "Mapa de jardines de guerrilla de Madrid",
+              "Mapa de jardines vecinales de Madrid"
+            ],
+            "description": "Mapa colaborativo de jardines de guerrilla, jardines urbanos y espacios verdes vecinales de Madrid.",
+            "inLanguage": "es",
+            "areaServed": { "@type": "City", "name": "Madrid" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://madggardens.ginkgosoft.es/#app",
+            "url": "https://madggardens.ginkgosoft.es/",
+            "name": "Guerrilla Gardens Madrid",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "isAccessibleForFree": true,
+            "inLanguage": "es",
+            "description": "Aplicación web para localizar, compartir y cuidar jardines urbanos y vecinales de Madrid.",
+            "keywords": "jardinería de guerrilla Madrid, jardines de guerrilla Madrid, mapa jardines urbanos Madrid, mapa jardines vecinales Madrid, jardines comunitarios Madrid",
+            "author": { "@type": "Person", "name": "Mario Guinda" },
+            "about": [
+              { "@type": "Thing", "name": "Jardinería de guerrilla" },
+              { "@type": "Thing", "name": "Ecología urbana" },
+              { "@type": "Thing", "name": "Jardines comunitarios" }
+            ]
+          }
+        ]
+      }
+    </script>
+    <title>Mapa de jardines de guerrilla en Madrid | Guerrilla Gardens</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>Mapa de jardines de guerrilla y jardines vecinales de Madrid</h1>
+        <p>
+          Guerrilla Gardens Madrid es un mapa colaborativo de jardines urbanos, alcorques, parterres
+          y espacios verdes comunitarios cuidados por vecinos de Madrid.
+        </p>
+        <p>
+          Explora iniciativas de jardinería de guerrilla y descubre cómo participar en el cuidado de
+          pequeños rincones verdes de la ciudad.
+        </p>
+        <a href="/que-es">Qué es la jardinería de guerrilla y cómo funciona el proyecto</a>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

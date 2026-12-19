@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /cuenta
+Disallow: /sugerencias
+Disallow: /suggestions/
+Disallow: /gardens/new
+
+Sitemap: https://madggardens.ginkgosoft.es/sitemap.xml

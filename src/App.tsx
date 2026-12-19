@@ -9,6 +9,7 @@ import { useAuth } from './features/auth/useAuth';
 import { ConnectivityBanner } from './features/connectivity/ConnectivityBanner';
 import { SiteFooter } from './features/layout/SiteFooter';
 import { PrivacyPreferences } from './features/privacy/PrivacyPreferences';
+import { Seo } from './features/seo/Seo';
 
 const AccountPage = lazy(() =>
   import('./features/auth/AccountPage').then((module) => ({ default: module.AccountPage })),
@@ -106,8 +107,12 @@ function HomePage() {
               src="/guerrilla-gardens-logo-simple.png"
             />
             <span>
-              <h1 className="garden-display whitespace-nowrap text-xl font-semibold leading-none text-[#183e2a] sm:text-2xl">
+              <h1
+                aria-label="Guerrilla Gardens"
+                className="garden-display whitespace-nowrap text-xl font-semibold leading-none text-[#183e2a] sm:text-2xl"
+              >
                 Guerrilla <span className="text-[#5d8e53]">Gardens</span>
+                <span className="sr-only"> Madrid</span>
               </h1>
               <span className="mt-1 block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.11em] text-[#728373] sm:text-xs sm:tracking-[0.16em]">
                 Jardines urbanos de Madrid
@@ -201,6 +206,49 @@ function HomePage() {
       >
         <GardenMapPage />
       </Suspense>
+
+      <section
+        aria-labelledby="madrid-gardens-title"
+        className="mx-auto max-w-7xl px-5 pb-16 sm:px-6"
+      >
+        <div className="garden-card grid gap-8 rounded-[2rem] p-7 sm:p-10 lg:grid-cols-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#5e8957]">
+              Ecología urbana y comunidad
+            </p>
+            <h2
+              className="garden-display mt-3 text-3xl font-semibold text-[#214b33]"
+              id="madrid-gardens-title"
+            >
+              Mapa de jardines de guerrilla y jardines vecinales de Madrid
+            </h2>
+            <p className="mt-5 leading-7 text-[#526b59]">
+              Guerrilla Gardens es un mapa colaborativo de jardines urbanos de Madrid. Reúne
+              iniciativas de jardinería de guerrilla, alcorques cuidados por vecinos, parterres y
+              otros pequeños espacios verdes comunitarios para hacerlos visibles y facilitar su
+              cuidado.
+            </p>
+          </div>
+          <div className="space-y-4 leading-7 text-[#526b59]">
+            <p>
+              Explora el mapa para encontrar jardines vecinales cerca de ti, conocer su estado y
+              descubrir qué necesitan. Si conoces un rincón verde que no aparece, puedes proponerlo
+              para que la comunidad lo revise y lo añada.
+            </p>
+            <p>
+              El proyecto cubre el municipio de Madrid y busca conectar a personas interesadas en la
+              biodiversidad, los huertos urbanos, la renaturalización y el cuidado comunitario de
+              los barrios.
+            </p>
+            <Link
+              className="inline-flex font-bold text-[#356c49] underline decoration-[#9fbe97] underline-offset-4 transition hover:text-[#214b33]"
+              to="/que-es"
+            >
+              Qué es la jardinería de guerrilla y cómo participar
+            </Link>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
@@ -211,6 +259,7 @@ export function App() {
       <img alt="" aria-hidden="true" className="corner-branch" src="/olive-branch.svg" />
       <img alt="" aria-hidden="true" className="bottom-garden" src="/bottom-garden.svg" />
       <div className="app-content min-h-screen">
+        <Seo />
         <GoogleAnalytics />
         <ConnectivityBanner />
         <Suspense

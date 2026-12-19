@@ -40,9 +40,9 @@ export function AboutPage() {
               src="/guerrilla-gardens-logo-simple.png"
             />
             <span>
-              <h1 className="garden-display whitespace-nowrap text-xl font-semibold leading-none text-[#183e2a] sm:text-2xl">
+              <span className="garden-display block whitespace-nowrap text-xl font-semibold leading-none text-[#183e2a] sm:text-2xl">
                 Guerrilla <span className="text-[#5d8e53]">Gardens</span>
-              </h1>
+              </span>
               <span className="mt-1 block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.11em] text-[#728373] sm:text-xs sm:tracking-[0.16em]">
                 Jardines urbanos de Madrid
               </span>
@@ -63,7 +63,7 @@ export function AboutPage() {
             ¿Esto qué es?
           </p>
           <h1 className="garden-display mt-4 text-4xl font-semibold leading-tight text-[#183e2a] sm:text-6xl">
-            Pequeños jardines para una ciudad más habitable
+            Jardinería de guerrilla en Madrid para una ciudad más habitable
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-[#4f6858] sm:text-xl">
             Guerrilla Gardens es una herramienta vecinal para localizar, compartir y cuidar esos

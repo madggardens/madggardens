@@ -1,0 +1,30 @@
+{
+  "name": "Guerrilla Gardens Madrid",
+  "short_name": "Guerrilla Gardens",
+  "description": "Mapa colaborativo de jardines de guerrilla y jardines urbanos vecinales de Madrid.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8faf2",
+  "theme_color": "#315642",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

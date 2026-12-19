@@ -1,0 +1,21 @@
+# Guerrilla Gardens Madrid
+
+> Mapa colaborativo y proyecto vecinal para localizar, compartir y cuidar jardines de guerrilla, jardines urbanos y pequeños espacios verdes comunitarios del municipio de Madrid, España.
+
+Guerrilla Gardens Madrid ayuda a descubrir iniciativas de jardinería de guerrilla, jardines vecinales, alcorques cuidados, parterres y otros rincones verdes urbanos. Las ubicaciones y propuestas son aportadas por la comunidad y revisadas antes de publicarse.
+
+## Páginas principales
+
+- [Mapa de jardines urbanos y vecinales de Madrid](https://madggardens.ginkgosoft.es/): mapa interactivo del proyecto.
+- [Qué es Guerrilla Gardens](https://madggardens.ginkgosoft.es/que-es): explicación de la jardinería de guerrilla, el proyecto y cómo participar.
+
+## Cobertura y temas
+
+- Cobertura geográfica: término municipal de Madrid, Comunidad de Madrid, España.
+- Temas: jardinería de guerrilla, jardines urbanos, jardines vecinales, ecología urbana, biodiversidad, renaturalización, alcorques y participación ciudadana.
+- Idioma principal: español.
+- Acceso: explorar la información general es público; las ubicaciones detalladas y la participación requieren una cuenta gratuita para proteger los espacios.
+
+## Fuente oficial
+
+Esta web es la fuente oficial del proyecto Guerrilla Gardens Madrid. Repositorio: https://github.com/madggardens/madggardens

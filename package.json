@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "assets:generate": "tsx scripts/generate-brand-assets.ts",
     "generate:openapi": "tsx scripts/generate-openapi.ts",
     "check:openapi": "tsx scripts/generate-openapi.ts --check",
     "check:deploy-env": "tsx scripts/check-deployment-env.ts",
