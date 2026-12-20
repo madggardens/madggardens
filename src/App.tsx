@@ -253,6 +253,28 @@ function HomePage() {
   );
 }
 
+function NotFoundPage() {
+  return (
+    <main className="grid min-h-[70vh] place-items-center px-6 text-center text-[#193c2b]">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#5e8957]">Error 404</p>
+        <h1 className="garden-display mt-3 text-4xl font-semibold text-[#214b33]">
+          Página no encontrada
+        </h1>
+        <p className="mt-4 text-[#526b59]">
+          La dirección solicitada no existe o ya no está disponible.
+        </p>
+        <Link
+          className="mt-7 inline-flex rounded-full bg-[#3e7b52] px-6 py-3 font-bold text-white transition hover:bg-[#326b45]"
+          to="/"
+        >
+          Volver al mapa de jardines
+        </Link>
+      </div>
+    </main>
+  );
+}
+
 export function App() {
   return (
     <div className="botanical-shell min-h-screen">
@@ -357,7 +379,7 @@ export function App() {
                 </RequireAuth>
               }
             />
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
         <SiteFooter />

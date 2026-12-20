@@ -1,19 +1,78 @@
 <!doctype html>
 <html lang="es">
   <head>
+    <script server>
+      const siteUrl = 'https://madggardens.ginkgosoft.es';
+      const siteName = 'Guerrilla Gardens Madrid';
+      const defaultDescription =
+        'Mapa colaborativo de jardines de guerrilla, jardines urbanos y espacios verdes vecinales de Madrid. Descubre iniciativas cercanas y participa en su cuidado.';
+      const publicPages = {
+        '/': {
+          title: 'Mapa de jardines de guerrilla en Madrid | Guerrilla Gardens',
+          description: defaultDescription,
+        },
+        '/que-es': {
+          title: 'Jardinería de guerrilla en Madrid | Proyecto vecinal',
+          description:
+            'Conoce Guerrilla Gardens Madrid: un proyecto vecinal para localizar, compartir y cuidar jardines urbanos, alcorques y pequeños espacios verdes de barrio.',
+        },
+        '/aviso-legal': {
+          title: 'Aviso legal | Guerrilla Gardens Madrid',
+          description: 'Aviso legal de Guerrilla Gardens Madrid.',
+        },
+        '/privacidad': {
+          title: 'Privacidad | Guerrilla Gardens Madrid',
+          description: 'Política de privacidad de Guerrilla Gardens Madrid.',
+        },
+        '/cookies': {
+          title: 'Cookies | Guerrilla Gardens Madrid',
+          description: 'Información sobre cookies y almacenamiento de Guerrilla Gardens Madrid.',
+        },
+      };
+      const pathname = $URL.pathname;
+      const publicPage = publicPages[pathname];
+      const isAppRoute =
+        pathname === '/acceso' ||
+        pathname === '/registro' ||
+        pathname === '/sugerencias' ||
+        pathname === '/cuenta' ||
+        pathname === '/gardens/new' ||
+        pathname.startsWith('/gardens/') ||
+        pathname.startsWith('/suggestions/') ||
+        pathname === '/admin' ||
+        pathname.startsWith('/admin/');
+      const isNotFound = !publicPage && !isAppRoute;
+      const page =
+        publicPage ||
+        (isNotFound
+          ? {
+              title: `Página no encontrada | ${siteName}`,
+              description: 'La página solicitada no existe en Guerrilla Gardens Madrid.',
+            }
+          : {
+              title:
+                pathname === '/acceso' || pathname === '/registro'
+                  ? `Acceso | ${siteName}`
+                  : siteName,
+              description: defaultDescription,
+            });
+      const canonicalUrl = `${siteUrl}${pathname === '/' ? '/' : pathname}`;
+
+      if (isNotFound) {
+        $RESPONSE.status = 404;
+        $RESPONSE.statusText = 'Not Found';
+      }
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Mapa colaborativo de jardines de guerrilla, jardines urbanos y espacios verdes vecinales de Madrid. Descubre iniciativas cercanas y participa en su cuidado."
-    />
-    <meta name="robots" content="index, follow" />
+    <meta name="description" content="{{ page.description }}" />
+    <meta name="robots" content="{{ publicPage ? 'index, follow' : 'noindex, nofollow' }}" />
     <meta name="theme-color" content="#315642" />
     <meta name="msapplication-TileColor" content="#315642" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
     <meta name="google-site-verification" content="uOMLXYk2XMI_VTCtjft5sAsJnpJBuBiVAmIFgnIGlJM" />
     <meta name="msvalidate.01" content="5CAF29B7527396E1B5FAB359EAD01DBA" />
-    <link rel="canonical" href="https://madggardens.ginkgosoft.es/" />
+    <link rel="canonical" href="{{ canonicalUrl }}" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -23,12 +82,9 @@
     <meta property="og:locale" content="es_ES" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Guerrilla Gardens Madrid" />
-    <meta property="og:title" content="Mapa de jardines de guerrilla en Madrid" />
-    <meta
-      property="og:description"
-      content="Descubre jardines urbanos, jardines vecinales e iniciativas de jardinería de guerrilla en Madrid."
-    />
-    <meta property="og:url" content="https://madggardens.ginkgosoft.es/" />
+    <meta property="og:title" content="{{ page.title }}" />
+    <meta property="og:description" content="{{ page.description }}" />
+    <meta property="og:url" content="{{ canonicalUrl }}" />
     <meta property="og:image" content="https://madggardens.ginkgosoft.es/social-card.png" />
     <meta
       property="og:image:secure_url"
@@ -85,10 +141,13 @@
         ]
       }
     </script>
-    <title>Mapa de jardines de guerrilla en Madrid | Guerrilla Gardens</title>
+    <meta name="twitter:title" content="{{ page.title }}" />
+    <meta name="twitter:description" content="{{ page.description }}" />
+    <title>{{ page.title }}</title>
   </head>
   <body>
     <div id="root">
+      <? if (pathname === '/') { ?>
       <main>
         <h1>Mapa de jardines de guerrilla y jardines vecinales de Madrid</h1>
         <p>
@@ -101,6 +160,76 @@
         </p>
         <a href="/que-es">Qué es la jardinería de guerrilla y cómo funciona el proyecto</a>
       </main>
+      <? } else if (pathname === '/que-es') { ?>
+      <main>
+        <article>
+          <h1>Jardinería de guerrilla en Madrid para una ciudad más habitable</h1>
+          <p>
+            Guerrilla Gardens es una herramienta vecinal para localizar, compartir y cuidar esos
+            pequeños espacios olvidados de Madrid que pueden volver a llenarse de vida.
+          </p>
+          <h2>¿Qué es la jardinería de guerrilla?</h2>
+          <p>
+            Es un movimiento ciudadano que transforma espacios urbanos abandonados o degradados
+            mediante la plantación y el cuidado comunitario, respetando la normativa local, la
+            accesibilidad y la seguridad.
+          </p>
+          <p>
+            Explora los jardines activos, comparte un rincón con potencial y ayuda a conectar a las
+            personas que quieren cuidar los espacios verdes de su barrio.
+          </p>
+          <a href="/">Ver el mapa de jardines de Madrid</a>
+        </article>
+      </main>
+      <? } else if (pathname === '/aviso-legal') { ?>
+      <main>
+        <article>
+          <h1>Aviso legal</h1>
+          <p>
+            Información básica sobre Guerrilla Gardens, su finalidad y las condiciones de uso del
+            servicio.
+          </p>
+          <p>
+            Guerrilla Gardens es una iniciativa comunitaria para localizar jardines urbanos,
+            proponer nuevos espacios y colaborar en la actualización de su información.
+          </p>
+          <a href="/">Volver al mapa</a>
+        </article>
+      </main>
+      <? } else if (pathname === '/privacidad') { ?>
+      <main>
+        <article>
+          <h1>Política de privacidad</h1>
+          <p>
+            Información sobre los datos tratados al utilizar Guerrilla Gardens, sus finalidades y
+            las opciones disponibles para las personas usuarias.
+          </p>
+          <p>La analítica es opcional y permanece bloqueada hasta que se presta consentimiento.</p>
+          <a href="/">Volver al mapa</a>
+        </article>
+      </main>
+      <? } else if (pathname === '/cookies') { ?>
+      <main>
+        <article>
+          <h1>Cookies y almacenamiento local</h1>
+          <p>
+            La aplicación utiliza almacenamiento técnico imprescindible. Google Analytics es
+            opcional y permanece bloqueado hasta que se acepta expresamente.
+          </p>
+          <a href="/">Volver al mapa</a>
+        </article>
+      </main>
+      <? } else if (isNotFound) { ?>
+      <main>
+        <h1>Página no encontrada</h1>
+        <p>La dirección solicitada no existe o ya no está disponible.</p>
+        <a href="/">Volver al mapa de jardines</a>
+      </main>
+      <? } else { ?>
+      <main>
+        <p>Cargando Guerrilla Gardens…</p>
+      </main>
+      <? } ?>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

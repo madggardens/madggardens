@@ -43,9 +43,25 @@ function getSeoPage(pathname: string): SeoPage {
   if (publicPage) return { ...publicPage, index: true, path: pathname };
 
   const isAuthPage = pathname === '/acceso' || pathname === '/registro';
+  const isAppPage =
+    isAuthPage ||
+    pathname === '/sugerencias' ||
+    pathname === '/cuenta' ||
+    pathname === '/gardens/new' ||
+    pathname.startsWith('/gardens/') ||
+    pathname.startsWith('/suggestions/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/');
+
   return {
-    title: isAuthPage ? `Acceso | ${siteName}` : siteName,
-    description: defaultDescription,
+    title: isAuthPage
+      ? `Acceso | ${siteName}`
+      : isAppPage
+        ? siteName
+        : `Página no encontrada | ${siteName}`,
+    description: isAppPage
+      ? defaultDescription
+      : 'La página solicitada no existe en Guerrilla Gardens Madrid.',
     index: false,
     path: pathname,
   };
