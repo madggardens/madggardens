@@ -46,6 +46,8 @@ export function validateDeploymentEnvironment(env: DeploymentEnvironment) {
   const secretKey = requireValue('SUPABASE_SECRET_KEY', env, errors);
   requireValue('VITE_MAPTILER_KEY', env, errors);
   requireValue('UPSTASH_REDIS_REST_TOKEN', env, errors);
+  requireValue('RESEND_API_KEY', env, errors);
+  requireValue('NOTIFICATION_EMAIL_FROM', env, errors);
   const cursorSecret = requireSecret('CURSOR_SIGNING_SECRET', env, errors);
   const cronSecret = requireSecret('CRON_SECRET', env, errors);
   const monitoringSecret = requireSecret('MONITORING_SECRET', env, errors);

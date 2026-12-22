@@ -13,6 +13,8 @@ const validEnvironment: NodeJS.ProcessEnv = {
   ALLOWED_ORIGINS: 'https://preview.example.com',
   UPSTASH_REDIS_REST_URL: 'https://redis.upstash.io',
   UPSTASH_REDIS_REST_TOKEN: 'upstash_token',
+  RESEND_API_KEY: 're_test_key',
+  NOTIFICATION_EMAIL_FROM: 'Guerrilla Gardens Madrid <no-reply@example.com>',
   CURSOR_SIGNING_SECRET: 'cursor-secret-abcdefghijklmnopqrstuvwxyz',
   CRON_SECRET: 'cron-secret-abcdefghijklmnopqrstuvwxyz12',
   MONITORING_SECRET: 'monitor-secret-abcdefghijklmnopqrstuvwxyz',

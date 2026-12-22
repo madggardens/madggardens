@@ -39,6 +39,8 @@ y nunca deben contener secretos. El resto permanece exclusivamente en el servido
 - `SUPABASE_URL` y `SUPABASE_SECRET_KEY`: acceso de servidor a Supabase.
 - `CURSOR_SIGNING_SECRET`, `CRON_SECRET` y `MONITORING_SECRET`: secretos independientes.
 - `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`: limitación distribuida de peticiones.
+- `RESEND_API_KEY` y `NOTIFICATION_EMAIL_FROM`: envío de avisos de nuevos jardines a los
+  administradores. El remitente debe pertenecer a un dominio verificado en Resend.
 
 Valida el archivo sin mostrar secretos:
 

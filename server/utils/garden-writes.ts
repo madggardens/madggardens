@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { ApiUser } from '../../shared/contracts/auth';
 import type { CreateGardenRequest, CreateGardenResponse } from '../../shared/contracts/gardens';
 import { ApiError } from './api';
+import { notifyAdminsOfNewGarden } from './admin-notifications';
 import { getServerSupabaseClient } from './supabase';
 import { verifyUploadedPhotos } from './uploads';
 import { replaceGardenPlants } from './plants';
@@ -83,5 +84,31 @@ export async function createGarden(
     replaceGardenPlants(result.gardenId, input.plants),
     replaceGardenNeeds(result.gardenId, input.needs),
   ]);
+  if (!result.replayed) {
+    try {
+      const notification = await notifyAdminsOfNewGarden({
+        gardenId: result.gardenId,
+        gardenName: input.name,
+        submittedByEmail: user.email,
+      });
+      console.info(
+        JSON.stringify({
+          level: 'info',
+          event: 'new_garden_admin_notification',
+          gardenId: result.gardenId,
+          ...notification,
+        }),
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          event: 'new_garden_admin_notification_failed',
+          gardenId: result.gardenId,
+          error: error instanceof Error ? error.message : 'UnknownError',
+        }),
+      );
+    }
+  }
   return { data: { id: result.gardenId, replayed: result.replayed } };
 }
