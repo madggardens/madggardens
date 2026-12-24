@@ -39,7 +39,7 @@ test('una propuesta permanece privada hasta que un administrador la publica', as
     buffer: png,
   });
   await ownerPage.getByRole('button', { name: 'Enviar propuesta' }).click();
-  await expect(ownerPage).toHaveURL(/\/gardens\/[0-9a-f-]+$/);
+  await expect(ownerPage).toHaveURL(/\/gardens\/[a-z]+-[a-z]+-[a-z]+$/);
   await expect(ownerPage.getByRole('heading', { name: uniqueName })).toBeVisible();
   const gardenPath = new URL(ownerPage.url()).pathname;
 
