@@ -117,6 +117,7 @@ export function SuggestionDetailPage() {
       )
     : [];
   const expandedPhoto = photos.find((photo) => photo.id === expandedPhotoId);
+  const expandedPhotoIndex = photos.findIndex((photo) => photo.id === expandedPhotoId);
   return (
     <main className="min-h-screen bg-[#f4f7ed] px-6 py-12 text-[#193c2b]">
       <section className="mx-auto max-w-4xl">
@@ -365,7 +366,12 @@ export function SuggestionDetailPage() {
           <PhotoLightbox
             alt={`Fotografía sugerida para ${data.gardenName}, tomada el ${formatPhotoDate(expandedPhoto.takenOn)}`}
             dateLabel={formatPhotoDate(expandedPhoto.takenOn)}
+            nextUrl={photos[expandedPhotoIndex + 1]?.url}
+            previousUrl={photos[expandedPhotoIndex - 1]?.url}
+            onNext={() => setExpandedPhotoId(photos[expandedPhotoIndex + 1]?.id)}
+            onPrevious={() => setExpandedPhotoId(photos[expandedPhotoIndex - 1]?.id)}
             onClose={() => setExpandedPhotoId(undefined)}
+            positionLabel={`${expandedPhotoIndex + 1} de ${photos.length}`}
             url={expandedPhoto.url}
           />
         )}

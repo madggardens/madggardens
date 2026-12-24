@@ -4,8 +4,8 @@ import type { Session } from '@supabase/supabase-js';
 
 import {
   isTestAccount,
+  localTestAccountPassword,
   supportsDirectTestLogin,
-  testAccountPassword,
 } from '../../../shared/test-accounts';
 import { supabase } from '../../lib/supabase';
 import { AuthContext } from './auth-context';
@@ -75,10 +75,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
       user: session?.user ?? null,
       isLoading,
       async requestEmailLink(email: string, shouldCreateUser: boolean) {
-        if (!shouldCreateUser && isTestAccount(email) && supportsDirectTestLogin(supabaseUrl)) {
+        if (
+          import.meta.env.DEV &&
+          !shouldCreateUser &&
+          isTestAccount(email) &&
+          supportsDirectTestLogin(supabaseUrl)
+        ) {
           const { error } = await supabase.auth.signInWithPassword({
             email: email.trim().toLowerCase(),
-            password: testAccountPassword,
+            password: localTestAccountPassword,
           });
           if (error) throw error;
           return 'signed-in' as const;

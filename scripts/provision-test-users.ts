@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 
 import { createClient, type User } from '@supabase/supabase-js';
 import { config } from 'dotenv';
 
-import { stagingProjectRef, testAccountPassword, testAccounts } from '../shared/test-accounts';
+import { localTestAccountPassword, stagingProjectRef, testAccounts } from '../shared/test-accounts';
 
 type TestEnvironment = 'local' | 'staging';
 
@@ -94,17 +95,21 @@ async function findUserByEmail(email: string): Promise<User | undefined> {
 
 for (const account of testAccounts) {
   const existing = await findUserByEmail(account.email);
+  const resetLocalFixturePassword =
+    environment === 'local' && existing?.app_metadata.local_fixture_password_version !== 1;
   const appMetadata = {
     ...(existing?.app_metadata ?? {}),
     role: account.role,
     test_account: true,
+    ...(environment === 'local' ? { local_fixture_password_version: 1 } : {}),
   };
 
   if (existing) {
     const needsUpdate =
       existing.app_metadata.role !== account.role ||
       existing.app_metadata.test_account !== true ||
-      !existing.email_confirmed_at;
+      !existing.email_confirmed_at ||
+      resetLocalFixturePassword;
     if (!needsUpdate) {
       process.stdout.write(`Verificada ${account.email} (${account.role}) en ${environment}.\n`);
       continue;
@@ -113,6 +118,7 @@ for (const account of testAccounts) {
     const result = await client.auth.admin.updateUserById(existing.id, {
       app_metadata: appMetadata,
       email_confirm: true,
+      ...(resetLocalFixturePassword ? { password: localTestAccountPassword } : {}),
     });
     if (result.error) throw result.error;
     process.stdout.write(`Actualizada ${account.email} (${account.role}) en ${environment}.\n`);
@@ -123,7 +129,7 @@ for (const account of testAccounts) {
     email: account.email,
     email_confirm: true,
     app_metadata: appMetadata,
-    password: testAccountPassword,
+    password: environment === 'local' ? localTestAccountPassword : randomUUID(),
   });
   if (result.error) throw result.error;
   process.stdout.write(`Creada ${account.email} (${account.role}) en ${environment}.\n`);

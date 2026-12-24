@@ -41,6 +41,7 @@ export function GardenDetailCard({
       second.takenOn.localeCompare(first.takenOn) || second.id.localeCompare(first.id),
   );
   const expandedPhoto = photos.find((photo) => photo.id === expandedPhotoId);
+  const expandedPhotoIndex = photos.findIndex((photo) => photo.id === expandedPhotoId);
   const visiblePlants = compact ? garden.plants.slice(0, 3) : garden.plants;
   const hiddenPlantCount = garden.plants.length - visiblePlants.length;
 
@@ -50,6 +51,14 @@ export function GardenDetailCard({
         {statusLabels[garden.status]}
       </p>
       <h2 className="mt-2 text-2xl font-semibold text-stone-100">{garden.name}</h2>
+      {compact && (
+        <Link
+          className="mt-3 inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300"
+          to={gardenPath(garden)}
+        >
+          Abrir ficha completa →
+        </Link>
+      )}
       {garden.description && <p className="mt-4 leading-7 text-stone-300">{garden.description}</p>}
 
       {!compact && garden.needs.length > 0 && (
@@ -238,15 +247,6 @@ export function GardenDetailCard({
           </div>
         )}
 
-      {compact && (
-        <Link
-          className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300 sm:mt-6 sm:text-sm"
-          to={gardenPath(garden)}
-        >
-          Abrir ficha completa →
-        </Link>
-      )}
-
       {!compact && photos.length === 0 && (
         <Link
           className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-lime-400 hover:text-lime-300"
@@ -259,7 +259,12 @@ export function GardenDetailCard({
         <PhotoLightbox
           alt={`Fotografía de ${garden.name} tomada el ${formatPhotoDate(expandedPhoto.takenOn)}`}
           dateLabel={formatPhotoDate(expandedPhoto.takenOn)}
+          nextUrl={photos[expandedPhotoIndex + 1]?.url}
+          previousUrl={photos[expandedPhotoIndex - 1]?.url}
+          onNext={() => setExpandedPhotoId(photos[expandedPhotoIndex + 1]?.id)}
+          onPrevious={() => setExpandedPhotoId(photos[expandedPhotoIndex - 1]?.id)}
           onClose={() => setExpandedPhotoId(undefined)}
+          positionLabel={`${expandedPhotoIndex + 1} de ${photos.length}`}
           url={expandedPhoto.url}
         />
       )}

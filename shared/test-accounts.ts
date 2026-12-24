@@ -4,7 +4,7 @@ export const testAccounts = [
   { email: 'user2@test.com', role: 'user' },
 ] as const;
 
-export const testAccountPassword = 'Guerrilla-test-2026!';
+export const localTestAccountPassword = 'MadgGardens-local-fixture-only';
 
 const stagingProjectRef = 'rhncblgdqoxuyoeinska';
 
@@ -15,9 +15,7 @@ export function isTestAccount(email: string) {
 
 export function supportsDirectTestLogin(supabaseUrl: string) {
   const host = new URL(supabaseUrl).hostname;
-  return (
-    host === 'localhost' || host === '127.0.0.1' || host === `${stagingProjectRef}.supabase.co`
-  );
+  return host === 'localhost' || host === '127.0.0.1';
 }
 
 export { stagingProjectRef };

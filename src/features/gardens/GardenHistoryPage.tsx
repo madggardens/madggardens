@@ -20,6 +20,7 @@ export function GardenHistoryPage() {
   const before = photos[0];
   const after = photos.at(-1);
   const expandedPhoto = photos.find((photo) => photo.id === expandedPhotoId);
+  const expandedPhotoIndex = photos.findIndex((photo) => photo.id === expandedPhotoId);
 
   return (
     <main className="min-h-screen bg-[#f4f7ed] px-4 py-10 text-[#193c2b] sm:px-6 sm:py-12">
@@ -187,7 +188,12 @@ export function GardenHistoryPage() {
           <PhotoLightbox
             alt={`Fotografía de ${data.name}, ${formatPhotoDate(expandedPhoto.takenOn)}`}
             dateLabel={formatPhotoDate(expandedPhoto.takenOn)}
+            nextUrl={photos[expandedPhotoIndex + 1]?.url}
+            previousUrl={photos[expandedPhotoIndex - 1]?.url}
+            onNext={() => setExpandedPhotoId(photos[expandedPhotoIndex + 1]?.id)}
+            onPrevious={() => setExpandedPhotoId(photos[expandedPhotoIndex - 1]?.id)}
             onClose={() => setExpandedPhotoId(undefined)}
+            positionLabel={`${expandedPhotoIndex + 1} de ${photos.length}`}
             url={expandedPhoto.url}
           />
         )}
