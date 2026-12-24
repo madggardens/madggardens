@@ -60,7 +60,10 @@ if (statusResult.status !== 0) {
 }
 
 const status = JSON.parse(statusResult.stdout) as SupabaseStatus;
-run(npm, ['run', 'import:service-area'], { ...process.env, DATABASE_URL: status.DB_URL });
+run(npm, ['run', 'import:service-area:offline'], {
+  ...process.env,
+  DATABASE_URL: status.DB_URL,
+});
 
 const environment = {
   ...process.env,

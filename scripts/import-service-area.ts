@@ -19,6 +19,7 @@ const outputPath = resolve(projectRoot, 'data/madrid-municipality.geojson');
 const manifestPath = resolve(projectRoot, 'data/service-area-source.json');
 const downloadOnly = process.argv.includes('--download-only');
 const acceptSourceChange = process.argv.includes('--accept-source-change');
+const offline = process.argv.includes('--offline');
 
 type SourceManifest = {
   slug: string;
@@ -92,74 +93,95 @@ function validateCoordinates(geometry: MultiPolygon) {
   }
 }
 
-const response = await fetch(sourceUrl, {
-  headers: { 'User-Agent': 'madggardens-service-area-import/1.0' },
-});
-
-if (!response.ok) {
-  throw new Error(`Unable to download Madrid boundary: HTTP ${response.status}.`);
+if (offline && (downloadOnly || acceptSourceChange)) {
+  throw new Error('--offline cannot be combined with boundary refresh options.');
 }
 
-const sourceBytes = Buffer.from(await response.arrayBuffer());
-const checksum = createHash('sha256').update(sourceBytes).digest('hex');
-const formattedChecksum = `sha256:${checksum}`;
-
-let existingManifest: SourceManifest | undefined;
-try {
-  existingManifest = JSON.parse(await readFile(manifestPath, 'utf8')) as SourceManifest;
-} catch (error) {
-  if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-    throw error;
+async function readVersionedBoundary() {
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as SourceManifest;
+  const contents = (await readFile(outputPath, 'utf8')).replace(/\r\n/g, '\n');
+  const checksum = `sha256:${createHash('sha256').update(contents).digest('hex')}`;
+  if (checksum !== manifest.geojsonChecksum || manifest.slug !== slug) {
+    throw new Error('The versioned Madrid boundary does not match its manifest.');
   }
+  const boundary = JSON.parse(contents) as Feature<MultiPolygon>;
+  validateCoordinates(boundary.geometry);
+  return { geometry: boundary.geometry, manifest };
 }
 
-if (existingManifest && existingManifest.checksum !== formattedChecksum && !acceptSourceChange) {
-  throw new Error(
-    `The official source checksum changed from ${existingManifest.checksum} to ${formattedChecksum}. ` +
-      'Review it and rerun with --accept-source-change.',
-  );
-}
-const topology = JSON.parse(sourceBytes.toString('utf8')) as Topology<{
-  Termino_municipal: GeometryCollection<Polygon>;
-}>;
+async function refreshBoundary() {
+  const response = await fetch(sourceUrl, {
+    headers: { 'User-Agent': 'madggardens-service-area-import/1.0' },
+  });
 
-if (topology.type !== 'Topology' || !topology.objects.Termino_municipal) {
-  throw new Error('The downloaded file is not the expected Madrid TopoJSON.');
-}
+  if (!response.ok) {
+    throw new Error(`Unable to download Madrid boundary: HTTP ${response.status}.`);
+  }
 
-const geometry = normalizeGeometry(feature(topology, topology.objects.Termino_municipal));
-validateCoordinates(geometry);
+  const sourceBytes = Buffer.from(await response.arrayBuffer());
+  const checksum = createHash('sha256').update(sourceBytes).digest('hex');
+  const formattedChecksum = `sha256:${checksum}`;
 
-const geojson: Feature<MultiPolygon> = {
-  type: 'Feature',
-  properties: {
-    name: 'Madrid',
+  let existingManifest: SourceManifest | undefined;
+  try {
+    existingManifest = JSON.parse(await readFile(manifestPath, 'utf8')) as SourceManifest;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+  }
+
+  if (existingManifest && existingManifest.checksum !== formattedChecksum && !acceptSourceChange) {
+    throw new Error(
+      `The official source checksum changed from ${existingManifest.checksum} to ${formattedChecksum}. ` +
+        'Review it and rerun with --accept-source-change.',
+    );
+  }
+  const topology = JSON.parse(sourceBytes.toString('utf8')) as Topology<{
+    Termino_municipal: GeometryCollection<Polygon>;
+  }>;
+
+  if (topology.type !== 'Topology' || !topology.objects.Termino_municipal) {
+    throw new Error('The downloaded file is not the expected Madrid TopoJSON.');
+  }
+
+  const geometry = normalizeGeometry(feature(topology, topology.objects.Termino_municipal));
+  validateCoordinates(geometry);
+
+  const geojson: Feature<MultiPolygon> = {
+    type: 'Feature',
+    properties: {
+      name: 'Madrid',
+      slug,
+      source: datasetUrl,
+      sourceChecksum: formattedChecksum,
+    },
+    geometry,
+  };
+
+  const geojsonContents = `${JSON.stringify(geojson, null, 2)}\n`;
+  const geojsonChecksum = `sha256:${createHash('sha256').update(geojsonContents).digest('hex')}`;
+  const retrievedAt =
+    existingManifest?.checksum === formattedChecksum
+      ? existingManifest.retrievedAt
+      : new Date().toISOString();
+  const manifest: SourceManifest = {
     slug,
-    source: datasetUrl,
-    sourceChecksum: formattedChecksum,
-  },
-  geometry,
-};
+    sourceUrl,
+    datasetUrl,
+    license: sourceLicense,
+    retrievedAt,
+    checksum: formattedChecksum,
+    geojsonChecksum,
+  };
 
-const geojsonContents = `${JSON.stringify(geojson, null, 2)}\n`;
-const geojsonChecksum = `sha256:${createHash('sha256').update(geojsonContents).digest('hex')}`;
-const retrievedAt =
-  existingManifest?.checksum === formattedChecksum
-    ? existingManifest.retrievedAt
-    : new Date().toISOString();
-const manifest: SourceManifest = {
-  slug,
-  sourceUrl,
-  datasetUrl,
-  license: sourceLicense,
-  retrievedAt,
-  checksum: formattedChecksum,
-  geojsonChecksum,
-};
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, geojsonContents, 'utf8');
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  return { geometry, manifest };
+}
 
-await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, geojsonContents, 'utf8');
-await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+const { geometry, manifest } = await (offline ? readVersionedBoundary() : refreshBoundary());
 
 if (!downloadOnly) {
   const databaseUrl =
@@ -190,10 +212,10 @@ if (!downloadOnly) {
             4326
           )
         ),
-        ${sourceUrl},
-        ${formattedChecksum},
-        ${sourceLicense},
-        ${retrievedAt}
+        ${manifest.sourceUrl},
+        ${manifest.checksum},
+        ${manifest.license},
+        ${manifest.retrievedAt}
       )
       on conflict (slug) do update
       set name = excluded.name,
@@ -220,11 +242,11 @@ if (!downloadOnly) {
     }
 
     process.stdout.write(
-      `Imported Madrid municipality (${verification.areaSquareKilometers} km², sha256:${checksum}).\n`,
+      `Imported Madrid municipality (${verification.areaSquareKilometers} km², ${manifest.checksum}).\n`,
     );
   } finally {
     await sql.end();
   }
 } else {
-  process.stdout.write(`Downloaded Madrid municipality (sha256:${checksum}).\n`);
+  process.stdout.write(`Downloaded Madrid municipality (${manifest.checksum}).\n`);
 }

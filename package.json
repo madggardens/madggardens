@@ -30,8 +30,9 @@
     "fix:local-storage": "tsx scripts/fix-local-storage-indexes.ts",
     "db:reset": "supabase db reset",
     "db:test": "npm run fix:local-storage && supabase test db",
-    "db:setup": "npm run db:reset && npm run import:service-area",
+    "db:setup": "npm run db:reset && npm run import:service-area:offline",
     "import:service-area": "tsx scripts/import-service-area.ts",
+    "import:service-area:offline": "tsx scripts/import-service-area.ts --offline",
     "set-admin": "tsx scripts/set-admin.ts",
     "provision:test-users:local": "tsx scripts/provision-test-users.ts --environment local",
     "provision:test-users:staging": "tsx scripts/provision-test-users.ts --environment staging"
