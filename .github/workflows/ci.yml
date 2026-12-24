@@ -55,4 +55,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: always()
-        run: npm run supabase:stop
+        run: |
+          if [ -f .playwright/e2e-project-path ]; then
+            npx supabase --workdir "$(cat .playwright/e2e-project-path)" stop
+          fi

@@ -3,9 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const config = readFileSync(resolve('supabase/config.toml'), 'utf8');
-const projectId = config.match(/^project_id\s*=\s*"([A-Za-z0-9_-]+)"/m)?.[1];
+const projectId =
+  process.env.SUPABASE_LOCAL_PROJECT_ID ??
+  config.match(/^project_id\s*=\s*"([A-Za-z0-9_-]+)"/m)?.[1];
 
-if (!projectId) throw new Error('No se ha encontrado project_id en supabase/config.toml.');
+if (!projectId || !/^[A-Za-z0-9_-]+$/.test(projectId)) {
+  throw new Error('No se ha encontrado un identificador de proyecto local válido.');
+}
 
 const container = `supabase_db_${projectId}`;
 const psqlArguments = [

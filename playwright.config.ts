@@ -12,7 +12,7 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: 'http://127.0.0.1:43000',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
@@ -24,7 +24,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run e2e:serve',
-    url: 'http://127.0.0.1:3000/api/health',
+    url: 'http://127.0.0.1:43000/api/health',
     reuseExistingServer: false,
     timeout: 240_000,
   },
