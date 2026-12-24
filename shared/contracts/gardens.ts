@@ -8,6 +8,11 @@ export const MAX_GARDEN_NEEDS = 4;
 
 export const gardenStatusSchema = z.enum(['vacio', 'en_proceso', 'plantado', 'exuberante']);
 export const moderationStatusSchema = z.enum(['pendiente', 'aprobado', 'rechazado']);
+export const gardenSlugSchema = z
+  .string()
+  .max(80)
+  .regex(/^[a-z]+-[a-z]+-[a-z]+$/);
+export const gardenReferenceSchema = z.union([z.uuid(), gardenSlugSchema]);
 export const gardenNeedSchema = z.enum([
   'summer_watering',
   'weed_removal',
@@ -66,6 +71,7 @@ export const plantSearchRequestSchema = z.object({
 
 export const gardenDetailSchema = z.object({
   id: z.uuid(),
+  slug: gardenSlugSchema.optional(),
   name: z.string(),
   description: z.string().nullable(),
   location: geoPointSchema,

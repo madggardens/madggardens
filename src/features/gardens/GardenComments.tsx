@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { AchievementBadge } from '../achievements/AchievementBadge';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -118,8 +120,17 @@ export function GardenComments({ gardenId }: { gardenId: string }) {
       <>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-semibold text-[#28563b]">
-              {comment.nickname}
+            <p className="flex flex-wrap items-center gap-1.5 font-semibold text-[#28563b]">
+              {comment.authorId ? (
+                <Link className="hover:underline" to={`/perfil/${comment.authorId}`}>
+                  {comment.nickname}
+                </Link>
+              ) : (
+                comment.nickname
+              )}
+              {comment.featuredAchievement && (
+                <AchievementBadge badge={comment.featuredAchievement} />
+              )}
               {comment.isOwn && <span className="ml-2 text-sm font-normal text-[#78907b]">Tú</span>}
             </p>
             <time className="text-sm text-[#78907b]" dateTime={comment.createdAt}>

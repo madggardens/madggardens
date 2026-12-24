@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { achievementBadgeSchema } from './achievements';
 
 export const MAX_COMMENT_LENGTH = 1500;
 export const MAX_NICKNAME_LENGTH = 30;
@@ -20,6 +21,7 @@ export const gardenCommentSchema = z.object({
   parentCommentId: z.uuid().nullable(),
   authorId: z.uuid().nullable(),
   nickname: z.string(),
+  featuredAchievement: achievementBadgeSchema.nullable().optional(),
   body: z.string().max(MAX_COMMENT_LENGTH),
   createdAt: z.iso.datetime(),
   isOwn: z.boolean(),

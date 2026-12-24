@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import type { GardenStatus } from '../../../shared/contracts/gardens';
 import { getGarden, getGardens } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
+import { useGardenVisit } from '../achievements/useAchievements';
 import { GardenDetailCard } from './GardenDetailCard';
 import { GardenMap } from './GardenMap';
 import { initialMadridBounds } from './map-config';
@@ -115,6 +116,7 @@ export function GardenMapPage() {
     enabled: Boolean(selectedGardenId && session?.access_token),
     retry: false,
   });
+  useGardenVisit(selectedGardenId ?? undefined, detail.data?.data.moderation === 'aprobado');
 
   useEffect(() => {
     if (detail.data && selectedGardenId) detailPanelRef.current?.focus();

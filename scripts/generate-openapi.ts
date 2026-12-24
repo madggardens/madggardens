@@ -32,6 +32,7 @@ import {
   createGardenResponseSchema,
   gardenDetailResponseSchema,
   gardenIdParamsSchema,
+  gardenReferenceSchema,
   gardenListRequestSchema,
   gardenListResponseSchema,
   ownerGardenListRequestSchema,
@@ -371,8 +372,8 @@ const document = createDocument({
     },
     '/api/gardens/{id}': {
       get: {
-        summary: 'Devuelve un jardín visible para el usuario actual',
-        requestParams: { path: gardenIdParamsSchema },
+        summary: 'Devuelve un jardín visible por UUID o identificador de tres palabras',
+        requestParams: { path: z.object({ id: gardenReferenceSchema }) },
         security: [{ bearerAuth: [] }],
         responses: {
           '200': {

@@ -6,6 +6,7 @@ import { PhotoLightbox } from '../gardens/PhotoLightbox';
 import { formatPhotoDate } from '../gardens/photo-dates';
 import { PlantPhotoCredit, PlantThumbnail } from '../gardens/PlantThumbnail';
 import { gardenNeedOptions } from '../gardens/garden-needs';
+import { gardenPath } from '../gardens/garden-path';
 
 const statusLabels = {
   vacio: 'Vacío',
@@ -155,7 +156,7 @@ export function GardenDetailCard({
                 <h3 className="text-lg font-semibold text-stone-100">Evolución del jardín</h3>
                 <Link
                   className="inline-flex min-h-11 items-center text-sm font-semibold text-lime-400 hover:text-lime-300"
-                  to={`/gardens/${garden.id}/history`}
+                  to={gardenPath(garden, 'history')}
                 >
                   Ver historial visual
                 </Link>
@@ -211,7 +212,7 @@ export function GardenDetailCard({
             {garden.isOwner && (
               <Link
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-lime-400 px-4 py-2 text-center text-sm font-semibold text-stone-950 sm:w-auto"
-                to={`/gardens/${garden.id}/edit`}
+                to={gardenPath(garden, 'edit')}
               >
                 Editar propuesta
               </Link>
@@ -220,7 +221,7 @@ export function GardenDetailCard({
             {canSuggest && garden.moderation === 'aprobado' && (
               <Link
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#83a77b] px-4 py-2 text-center text-sm font-semibold text-[#315642] sm:w-auto"
-                to={`/gardens/${garden.id}/suggest`}
+                to={gardenPath(garden, 'suggest')}
               >
                 Sugerir una mejora
               </Link>
@@ -240,7 +241,7 @@ export function GardenDetailCard({
       {compact && (
         <Link
           className="mt-4 inline-flex min-h-11 items-center text-base font-semibold text-lime-400 hover:text-lime-300 sm:mt-6 sm:text-sm"
-          to={`/gardens/${garden.id}`}
+          to={gardenPath(garden)}
         >
           Abrir ficha completa →
         </Link>
@@ -249,7 +250,7 @@ export function GardenDetailCard({
       {!compact && photos.length === 0 && (
         <Link
           className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-lime-400 hover:text-lime-300"
-          to={`/gardens/${garden.id}/history`}
+          to={gardenPath(garden, 'history')}
         >
           Ver historial visual
         </Link>

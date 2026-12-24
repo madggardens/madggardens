@@ -2306,6 +2306,11 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "slug": {
+                          "type": "string",
+                          "maxLength": 80,
+                          "pattern": "^[a-z]+-[a-z]+-[a-z]+$"
+                        },
                         "name": { "type": "string" },
                         "description": { "type": ["string", "null"] },
                         "location": {
@@ -2660,16 +2665,21 @@
     },
     "/api/gardens/{id}": {
       "get": {
-        "summary": "Devuelve un jardín visible para el usuario actual",
+        "summary": "Devuelve un jardín visible por UUID o identificador de tres palabras",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           {
             "in": "path",
             "name": "id",
             "schema": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                { "type": "string", "maxLength": 80, "pattern": "^[a-z]+-[a-z]+-[a-z]+$" }
+              ]
             },
             "required": true
           }
@@ -2689,6 +2699,11 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "maxLength": 80,
+                          "pattern": "^[a-z]+-[a-z]+-[a-z]+$"
                         },
                         "name": { "type": "string" },
                         "description": { "type": ["string", "null"] },
@@ -3080,6 +3095,11 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "slug": {
+                          "type": "string",
+                          "maxLength": 80,
+                          "pattern": "^[a-z]+-[a-z]+-[a-z]+$"
                         },
                         "name": { "type": "string" },
                         "description": { "type": ["string", "null"] },
@@ -3817,6 +3837,24 @@
                             ]
                           },
                           "nickname": { "type": "string" },
+                          "featuredAchievement": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": { "type": "string" },
+                                  "name": { "type": "string" },
+                                  "level": {
+                                    "type": "string",
+                                    "enum": ["Bronce", "Plata", "Oro", "Platino", "Especial"]
+                                  }
+                                },
+                                "required": ["id", "name", "level"],
+                                "additionalProperties": false
+                              },
+                              { "type": "null" }
+                            ]
+                          },
                           "body": { "type": "string", "maxLength": 1500 },
                           "createdAt": {
                             "type": "string",
@@ -3924,6 +3962,24 @@
                           ]
                         },
                         "nickname": { "type": "string" },
+                        "featuredAchievement": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": { "type": "string" },
+                                "name": { "type": "string" },
+                                "level": {
+                                  "type": "string",
+                                  "enum": ["Bronce", "Plata", "Oro", "Platino", "Especial"]
+                                }
+                              },
+                              "required": ["id", "name", "level"],
+                              "additionalProperties": false
+                            },
+                            { "type": "null" }
+                          ]
+                        },
                         "body": { "type": "string", "maxLength": 1500 },
                         "createdAt": {
                           "type": "string",

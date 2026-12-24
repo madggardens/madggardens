@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+  gardenSlugSchema,
   gardenStatusSchema,
   type GardenDetail,
   type GardenListResponse,
@@ -54,6 +55,7 @@ const gardenListRowSchema = z.object({
 
 const visibleGardenSchema = z.object({
   id: z.uuid(),
+  slug: gardenSlugSchema,
   name: z.string(),
   description: z.string().nullable(),
   longitude: z.number(),
@@ -155,9 +157,13 @@ export async function listPublicGardens(query: GardenListQuery): Promise<GardenL
   };
 }
 
-export async function getVisibleGarden(id: string, viewer: ApiUser | null): Promise<GardenDetail> {
-  const { data, error } = await getServerSupabaseClient().rpc('get_visible_garden', {
-    p_id: id,
+export async function getVisibleGarden(
+  reference: string,
+  viewer: ApiUser | null,
+): Promise<GardenDetail> {
+  const slug = gardenSlugSchema.safeParse(reference);
+  const { data, error } = await getServerSupabaseClient().rpc('get_visible_garden_by_reference', {
+    ...(slug.success ? { p_slug: slug.data } : { p_id: reference }),
     p_viewer_id: viewer?.id,
     p_is_admin: viewer?.role === 'admin',
   });
@@ -197,6 +203,7 @@ export async function getVisibleGarden(id: string, viewer: ApiUser | null): Prom
   ]);
   return {
     id: garden.id,
+    slug: garden.slug,
     name: garden.name,
     description: garden.description,
     location: { type: 'Point', coordinates: [garden.longitude, garden.latitude] },

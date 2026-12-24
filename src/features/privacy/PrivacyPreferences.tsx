@@ -5,9 +5,11 @@ import './PrivacyPreferences.css';
 import { OPEN_PRIVACY_PREFERENCES_EVENT } from './privacy-events';
 import { readPrivacyPreferences, savePrivacyPreferences } from './privacy-preferences-store';
 
-export function PrivacyPreferences() {
+export function PrivacyPreferences({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
   const [preferences, setPreferences] = useState(readPrivacyPreferences);
   const [isOpen, setIsOpen] = useState(() => readPrivacyPreferences() === null);
+
+  useEffect(() => onOpenChange?.(isOpen), [isOpen, onOpenChange]);
 
   useEffect(() => {
     const open = () => setIsOpen(true);

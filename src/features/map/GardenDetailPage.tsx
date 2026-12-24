@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import { getGarden, getGardenWeather, moderateGarden } from '../../api/client';
+import { getGardenWeather, moderateGarden } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
+import { useGardenVisit } from '../achievements/useAchievements';
 import { GardenDetailCard } from './GardenDetailCard';
 import { GardenWeather } from './GardenWeather';
 import { GardenComments } from '../gardens/GardenComments';
+import { useGardenPage } from '../gardens/useGardenPage';
 
 export function GardenDetailPage() {
-  const { id = '' } = useParams();
+  const { garden, reference } = useGardenPage();
+  const id = garden.data?.data.id;
   const { session } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,16 +24,11 @@ export function GardenDetailPage() {
     location.state !== null &&
     'from' in location.state &&
     location.state.from === 'admin';
-  const garden = useQuery({
-    queryKey: ['garden', id, session?.access_token],
-    queryFn: ({ signal }) => getGarden(id, { accessToken: session!.access_token, signal }),
-    enabled: Boolean(session?.access_token),
-    retry: false,
-  });
+  useGardenVisit(id, garden.data?.data.moderation === 'aprobado');
   const weather = useQuery({
     queryKey: ['garden-weather', id],
-    queryFn: ({ signal }) => getGardenWeather(id, session!.access_token, signal),
-    enabled: Boolean(garden.data && session?.access_token),
+    queryFn: ({ signal }) => getGardenWeather(id!, session!.access_token, signal),
+    enabled: Boolean(id && session?.access_token),
     staleTime: 15 * 60 * 1000,
     retry: 1,
   });
@@ -38,11 +36,12 @@ export function GardenDetailPage() {
   async function moderate(
     input: { moderation: 'aprobado' } | { moderation: 'rechazado'; rejectionReason: string },
   ) {
-    if (!session) return;
+    if (!session || !id) return;
     setModerationError(undefined);
     setIsModerating(true);
     try {
       const updated = await moderateGarden(id, input, session.access_token);
+      queryClient.setQueryData(['garden', reference, session.access_token], updated);
       queryClient.setQueryData(['garden', id, session.access_token], updated);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-gardens'] }),
@@ -107,7 +106,9 @@ export function GardenDetailPage() {
                 isError={weather.isError}
                 isPending={weather.isPending}
               />
-              {garden.data.data.moderation === 'aprobado' && <GardenComments gardenId={id} />}
+              {garden.data.data.moderation === 'aprobado' && (
+                <GardenComments gardenId={garden.data.data.id} />
+              )}
               {moderationError && (
                 <p
                   className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700"

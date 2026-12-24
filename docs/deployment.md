@@ -63,6 +63,12 @@ No ejecutes `db:setup` contra staging o producción: reconstruye la base y elimi
 migraciones de producción deben ser retrocompatibles y preceder a la activación del código que las
 utiliza.
 
+En la primera release con direcciones de tres palabras, comprueba que `20261223030000_garden_slugs`
+figure como aplicada antes de activar la release. El paso `supabase db push` asigna una dirección
+única a todos los jardines existentes y Supabase registra la migración para ejecutarla una sola vez.
+Los UUID internos se conservan y los enlaces antiguos redirigen a la nueva dirección. Los jardines
+nuevos reciben su dirección al crearse.
+
 ## 4. Preparar una release
 
 Despliega únicamente un commit publicado que tenga los jobs `verify`, `database` y `e2e` en verde.

@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { GardenStatus } from '../../../shared/contracts/gardens';
 import { deleteAdminGarden, getGarden, updateAdminGarden } from '../../api/client';
 import { useAuth } from '../auth/useAuth';
+import { gardenPath } from '../gardens/garden-path';
 import { isWithinMadridBoundingBox } from '../gardens/location-validation';
 import { mapAttribution, mapMaxNativeZoom, mapTileUrl } from '../map/map-config';
 
@@ -87,7 +88,7 @@ export function AdminGardenEditPage() {
     }
     setIsSaving(true);
     try {
-      await updateAdminGarden(
+      const updated = await updateAdminGarden(
         id,
         {
           name,
@@ -98,11 +99,14 @@ export function AdminGardenEditPage() {
         session.access_token,
       );
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['garden', id] }),
         queryClient.invalidateQueries({ queryKey: ['admin-gardens'] }),
         queryClient.invalidateQueries({ queryKey: ['gardens'] }),
       ]);
-      navigate(`/gardens/${id}`, { replace: true });
+      queryClient.setQueryData(['garden', id, session.access_token], updated);
+      if (updated.data.slug) {
+        queryClient.setQueryData(['garden', updated.data.slug, session.access_token], updated);
+      }
+      navigate(gardenPath(updated.data), { replace: true });
     } catch (saveError) {
       setError(
         saveError instanceof Error ? saveError.message : 'No se ha podido modificar el jardín.',

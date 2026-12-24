@@ -1,4 +1,9 @@
 import { z, type ZodType } from 'zod';
+import {
+  achievementsResponseSchema,
+  communityAchievementProfileSchema,
+  type AchievementAction,
+} from '../../shared/contracts/achievements';
 
 import {
   currentUserResponseSchema,
@@ -112,7 +117,10 @@ type ApiRequestOptions = {
   headers?: Record<string, string>;
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   signal?: AbortSignal;
+  refreshAchievements?: boolean;
 };
+
+export const achievementsChangedEvent = 'madggardens:achievements-changed';
 
 async function apiRequest<T>(path: string, schema: ZodType<T>, options: ApiRequestOptions = {}) {
   const response = await fetch(path, {
@@ -156,7 +164,33 @@ async function apiRequest<T>(path: string, schema: ZodType<T>, options: ApiReque
     );
   }
 
-  return schema.parse(body);
+  const parsed = schema.parse(body);
+  if (options.refreshAchievements && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(achievementsChangedEvent));
+  }
+  return parsed;
+}
+
+export function getAchievements(accessToken: string) {
+  return apiRequest('/api/me/achievements', achievementsResponseSchema, { accessToken });
+}
+
+export function getCommunityAchievementProfile(id: string, accessToken: string) {
+  return apiRequest(`/api/profiles/${encodeURIComponent(id)}`, communityAchievementProfileSchema, {
+    accessToken,
+  });
+}
+
+export function changeAchievements(input: AchievementAction, accessToken: string) {
+  return apiRequest(
+    '/api/me/achievements',
+    z.object({ data: z.object({ changed: z.boolean() }) }),
+    {
+      accessToken,
+      body: input,
+      method: 'POST',
+    },
+  );
 }
 
 export function signGardenUpload(
@@ -180,6 +214,7 @@ export function createGarden(
     body: input,
     headers: { 'Idempotency-Key': idempotencyKey },
     method: 'POST',
+    refreshAchievements: true,
   });
 }
 
@@ -225,7 +260,7 @@ export function createGardenComment(
   return apiRequest(
     `/api/gardens/${encodeURIComponent(gardenId)}/comments`,
     createGardenCommentResponseSchema,
-    { accessToken, body: input, method: 'POST' },
+    { accessToken, body: input, method: 'POST', refreshAchievements: true },
   );
 }
 
@@ -323,6 +358,7 @@ export function updateGarden(
     accessToken,
     body: input,
     method: 'PATCH',
+    refreshAchievements: true,
   });
 }
 
@@ -368,7 +404,7 @@ export function createGardenSuggestion(
   return apiRequest(
     `/api/gardens/${encodeURIComponent(gardenId)}/suggestions`,
     createGardenSuggestionResponseSchema,
-    { accessToken, body: input, method: 'POST' },
+    { accessToken, body: input, method: 'POST', refreshAchievements: true },
   );
 }
 

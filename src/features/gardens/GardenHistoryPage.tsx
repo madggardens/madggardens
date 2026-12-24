@@ -1,23 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
-import { getGarden } from '../../api/client';
-import { useAuth } from '../auth/useAuth';
 import { PhotoLightbox } from './PhotoLightbox';
 import { formatPhotoDate } from './photo-dates';
+import { gardenPath } from './garden-path';
+import { useGardenPage } from './useGardenPage';
 
 export function GardenHistoryPage() {
-  const { id = '' } = useParams();
-  const { session } = useAuth();
+  const { garden, reference } = useGardenPage('history');
   const [comparison, setComparison] = useState(50);
   const [expandedPhotoId, setExpandedPhotoId] = useState<string>();
-  const garden = useQuery({
-    queryKey: ['garden', id, session?.access_token],
-    queryFn: ({ signal }) => getGarden(id, { accessToken: session!.access_token, signal }),
-    enabled: Boolean(session?.access_token),
-    retry: false,
-  });
   const data = garden.data?.data;
   const photos = data
     ? [...data.photos].sort(
@@ -32,7 +24,10 @@ export function GardenHistoryPage() {
   return (
     <main className="min-h-screen bg-[#f4f7ed] px-4 py-10 text-[#193c2b] sm:px-6 sm:py-12">
       <article className="mx-auto max-w-6xl">
-        <Link className="text-sm font-semibold text-[#3e7b52]" to={`/gardens/${id}`}>
+        <Link
+          className="text-sm font-semibold text-[#3e7b52]"
+          to={gardenPath(data ?? { id: reference })}
+        >
           ← Volver a la ficha
         </Link>
         {garden.isPending && (

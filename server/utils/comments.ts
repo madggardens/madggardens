@@ -8,6 +8,7 @@ import type {
 import { nicknameSchema } from '../../shared/contracts/comments';
 import type { ApiUser } from '../../shared/contracts/auth';
 import { ApiError } from './api';
+import { getFeaturedAchievements } from './achievements';
 import { getServerSupabaseClient } from './supabase';
 
 const commentRowSchema = z.object({
@@ -74,7 +75,14 @@ export async function listGardenComments(gardenId: string, viewer: ApiUser) {
     p_is_admin: viewer.role === 'admin',
   });
   if (error) throw error;
-  return z.array(commentRowSchema).parse(data).map(mapComment);
+  const comments = z.array(commentRowSchema).parse(data).map(mapComment);
+  const badges = await getFeaturedAchievements(
+    comments.flatMap(({ authorId }) => (authorId ? [authorId] : [])),
+  );
+  return comments.map((comment) => ({
+    ...comment,
+    featuredAchievement: comment.authorId ? (badges.get(comment.authorId) ?? null) : null,
+  }));
 }
 
 export async function createGardenComment(

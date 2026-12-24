@@ -34,6 +34,7 @@ describe('comment timestamps', () => {
       ],
       error: null,
     });
+    mocks.rpc.mockResolvedValueOnce({ data: [], error: null });
 
     const result = await listGardenComments('95000000-0000-4000-8000-000000000010', user);
 
@@ -62,6 +63,10 @@ describe('comment timestamps', () => {
           },
         ],
         error: null,
+      })
+      .mockResolvedValueOnce({
+        data: [{ user_id: user.id, achievement_id: 'comments-1' }],
+        error: null,
       });
 
     const result = await createGardenComment(
@@ -78,6 +83,7 @@ describe('comment timestamps', () => {
       p_parent_comment_id: '95000000-0000-4000-8000-000000000020',
     });
     expect(result.parentCommentId).toBe('95000000-0000-4000-8000-000000000020');
+    expect(result.featuredAchievement?.name).toBe('Romper el hielo');
   });
 
   it('returns a validation error when attempting a second reply level', async () => {

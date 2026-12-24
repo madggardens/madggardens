@@ -5,6 +5,30 @@ export type Database = {
     Tables: Record<never, never>;
     Views: Record<never, never>;
     Functions: {
+      sync_achievements: {
+        Args: { p_user_id: string; p_catalog: Json };
+        Returns: Json;
+      };
+      visit_garden_for_achievements: {
+        Args: { p_user_id: string; p_garden_id: string };
+        Returns: boolean;
+      };
+      feature_achievement: {
+        Args: { p_user_id: string; p_achievement_id: string | null };
+        Returns: boolean;
+      };
+      read_achievement_notices: {
+        Args: { p_user_id: string; p_ids: string[] };
+        Returns: undefined;
+      };
+      get_featured_achievements: {
+        Args: { p_user_ids: string[] };
+        Returns: { user_id: string; achievement_id: string }[];
+      };
+      get_community_achievement_profile: {
+        Args: { p_user_id: string };
+        Returns: Json;
+      };
       create_app_suggestion: {
         Args: {
           p_submitted_by: string;
@@ -48,9 +72,10 @@ export type Database = {
           created_at: string;
         }[];
       };
-      get_visible_garden: {
+      get_visible_garden_by_reference: {
         Args: {
-          p_id: string;
+          p_id?: string;
+          p_slug?: string;
           p_viewer_id?: string;
           p_is_admin?: boolean;
         };
@@ -179,7 +204,7 @@ export type Database = {
         };
         Returns: boolean;
       };
-      update_owner_garden_v2: {
+      update_owner_garden_v3: {
         Args: {
           p_owner_id: string;
           p_id: string;
@@ -190,6 +215,7 @@ export type Database = {
           p_latitude?: number;
           p_status?: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante';
           p_photo_ids?: string[];
+          p_needs?: string[];
         };
         Returns: Json;
       };

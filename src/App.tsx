@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 
 import { healthResponseSchema } from '../shared/contracts/health';
 import { GoogleAnalytics } from './features/analytics/GoogleAnalytics';
+import { AchievementNotices } from './features/achievements/AchievementNotices';
+import { CommunityAchievementProfile } from './features/achievements/CommunityAchievementProfile';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { useAuth } from './features/auth/useAuth';
 import { ConnectivityBanner } from './features/connectivity/ConnectivityBanner';
 import { SiteFooter } from './features/layout/SiteFooter';
 import { PrivacyPreferences } from './features/privacy/PrivacyPreferences';
+import { readPrivacyPreferences } from './features/privacy/privacy-preferences-store';
 import { Seo } from './features/seo/Seo';
 
 const AccountPage = lazy(() =>
@@ -276,6 +279,8 @@ function NotFoundPage() {
 }
 
 export function App() {
+  const [privacyOpen, setPrivacyOpen] = useState(() => readPrivacyPreferences() === null);
+
   return (
     <div className="botanical-shell min-h-screen">
       <img alt="" aria-hidden="true" className="corner-branch" src="/olive-branch.svg" />
@@ -284,6 +289,7 @@ export function App() {
         <Seo />
         <GoogleAnalytics />
         <ConnectivityBanner />
+        <AchievementNotices paused={privacyOpen} />
         <Suspense
           fallback={
             <main className="grid min-h-screen place-items-center text-stone-300">
@@ -296,6 +302,14 @@ export function App() {
             <Route path="/acceso" element={<AuthPage mode="login" />} />
             <Route path="/registro" element={<AuthPage mode="register" />} />
             <Route path="/que-es" element={<AboutPage />} />
+            <Route
+              path="/perfil/:id"
+              element={
+                <RequireAuth>
+                  <CommunityAchievementProfile />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/sugerencias"
               element={
@@ -383,7 +397,7 @@ export function App() {
           </Routes>
         </Suspense>
         <SiteFooter />
-        <PrivacyPreferences />
+        <PrivacyPreferences onOpenChange={setPrivacyOpen} />
       </div>
     </div>
   );

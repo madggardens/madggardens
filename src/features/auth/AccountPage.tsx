@@ -17,6 +17,7 @@ import {
   confirmsAccountDeletion,
 } from './account-deletion-confirmation';
 import { useAuth } from './useAuth';
+import { ProfileAchievements } from '../achievements/ProfileAchievements';
 
 export function AccountPage() {
   const { session, signOut } = useAuth();
@@ -167,6 +168,8 @@ export function AccountPage() {
             </>
           )}
         </div>
+
+        <ProfileAchievements nickname={currentUser.data?.data.nickname} />
 
         <section className="mt-10" aria-labelledby="my-gardens-title">
           <div className="flex flex-wrap items-center justify-between gap-4">

@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import {
   MAX_GARDEN_PHOTOS,
@@ -12,7 +12,7 @@ import {
   type GardenPlant,
   type GardenStatus,
 } from '../../../shared/contracts/gardens';
-import { createGardenSuggestion, getGarden, signGardenUpload } from '../../api/client';
+import { createGardenSuggestion, signGardenUpload } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
@@ -22,6 +22,8 @@ import { GardenNeedsSelector } from './GardenNeedsSelector';
 import { isWithinMadridBoundingBox } from './location-validation';
 import { PlantSelector } from './PlantSelector';
 import { PhotoPicker } from './PhotoPicker';
+import { gardenPath } from './garden-path';
+import { useGardenPage } from './useGardenPage';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -63,17 +65,11 @@ function ChangeSection({
   );
 }
 
-function SuggestionForm({ gardenId }: { gardenId: string }) {
+function SuggestionForm({ garden }: { garden: ReturnType<typeof useGardenPage>['garden'] }) {
   const { session } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isOnline = useOnlineStatus();
-  const garden = useQuery({
-    queryKey: ['garden', gardenId, session?.access_token],
-    queryFn: ({ signal }) => getGarden(gardenId, { accessToken: session!.access_token, signal }),
-    enabled: Boolean(session?.access_token),
-    retry: false,
-  });
   const [changeName, setChangeName] = useState(false);
   const [changeDescription, setChangeDescription] = useState(false);
   const [changeStatus, setChangeStatus] = useState(false);
@@ -176,7 +172,7 @@ function SuggestionForm({ gardenId }: { gardenId: string }) {
         photoIds.push(reservation.data.photoId);
       }
       const result = await createGardenSuggestion(
-        gardenId,
+        garden.data.data.id,
         {
           ...(changeName ? { name: name.trim() } : {}),
           ...(changeDescription ? { description: description.trim() || null } : {}),
@@ -346,11 +342,14 @@ function SuggestionForm({ gardenId }: { gardenId: string }) {
 }
 
 export function GardenSuggestionPage() {
-  const { id = '' } = useParams();
+  const { garden, reference } = useGardenPage('suggest');
   return (
     <main className="min-h-screen bg-[#f4f7ed] px-6 py-12 text-[#193c2b]">
       <section className="mx-auto max-w-3xl">
-        <Link className="text-sm font-semibold text-[#3e7b52]" to={`/gardens/${id}`}>
+        <Link
+          className="text-sm font-semibold text-[#3e7b52]"
+          to={gardenPath(garden.data?.data ?? { id: reference })}
+        >
           ← Volver al jardín
         </Link>
         <h1 className="garden-display mt-6 text-4xl font-semibold">Sugerir cambios</h1>
@@ -358,7 +357,7 @@ export function GardenSuggestionPage() {
           Actualiza cualquier dato que haya cambiado o aporta nuevas fotografías para documentar la
           evolución del jardín.
         </p>
-        <SuggestionForm gardenId={id} />
+        <SuggestionForm garden={garden} />
       </section>
     </main>
   );

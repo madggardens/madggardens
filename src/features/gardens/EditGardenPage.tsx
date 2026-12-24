@@ -1,12 +1,12 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import { MapCreditsLink } from '../map/MapCreditsLink';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import type { GardenDetail, GardenNeed, GardenStatus } from '../../../shared/contracts/gardens';
-import { deleteGarden, getGarden, signGardenUpload, updateGarden } from '../../api/client';
+import { deleteGarden, signGardenUpload, updateGarden } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
 import { useOnlineStatus } from '../connectivity/useOnlineStatus';
@@ -14,6 +14,8 @@ import { mapAttribution, mapTileUrl } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
 import { GardenNeedsSelector } from './GardenNeedsSelector';
 import { PhotoPicker } from './PhotoPicker';
+import { gardenPath } from './garden-path';
+import { useGardenPage } from './useGardenPage';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -130,8 +132,9 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
         accessToken,
       );
       await queryClient.invalidateQueries({ queryKey: ['garden', garden.id] });
+      if (garden.slug) await queryClient.invalidateQueries({ queryKey: ['garden', garden.slug] });
       await queryClient.invalidateQueries({ queryKey: ['my-gardens'] });
-      navigate(`/gardens/${garden.id}`, { replace: true });
+      navigate(gardenPath(garden), { replace: true });
     } catch (saveError) {
       showError(
         saveError instanceof Error ? saveError.message : 'No se han podido guardar los cambios.',
@@ -281,19 +284,16 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
 }
 
 export function EditGardenPage() {
-  const { id = '' } = useParams();
   const { session } = useAuth();
-  const garden = useQuery({
-    queryKey: ['garden', id, session?.access_token],
-    queryFn: ({ signal }) => getGarden(id, { accessToken: session!.access_token, signal }),
-    enabled: Boolean(session?.access_token),
-    retry: false,
-  });
+  const { garden, reference } = useGardenPage('edit');
 
   return (
     <main className="min-h-screen bg-stone-950 px-6 py-12 text-stone-100">
       <section className="mx-auto max-w-3xl">
-        <Link className="text-sm text-lime-400" to={`/gardens/${id}`}>
+        <Link
+          className="text-sm text-lime-400"
+          to={gardenPath(garden.data?.data ?? { id: reference })}
+        >
           ← Volver al jardín
         </Link>
         <h1 className="mt-6 text-4xl font-semibold">Editar propuesta</h1>
