@@ -36,7 +36,9 @@ y nunca deben contener secretos. El resto permanece exclusivamente en el servido
 
 - `APP_BASE_URL`: `https://madggardens.ginkgosoft.es` en producción.
 - `ALLOWED_ORIGINS`: lista exacta de orígenes permitidos.
-- `SUPABASE_URL` y `SUPABASE_SECRET_KEY`: acceso de servidor a Supabase.
+- `SUPABASE_URL` y `VITE_SUPABASE_URL`: `https://supabase-madggardens.ginkgosoft.es`,
+  el Supabase autoalojado en el servidor de producción.
+- `SUPABASE_SECRET_KEY`: clave de servidor del Supabase de producción.
 - `CURSOR_SIGNING_SECRET`, `CRON_SECRET` y `MONITORING_SECRET`: secretos independientes.
 - `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`: limitación distribuida de peticiones.
 - `RESEND_API_KEY` y `NOTIFICATION_EMAIL_FROM`: envío de avisos de nuevos jardines a los
@@ -50,24 +52,15 @@ npm run check:deploy-env -- --env-file=/etc/madggardens/madggardens.env
 
 ## 3. Base de datos
 
-Revisa siempre el proyecto remoto antes de aplicar una migración:
+Las migraciones de producción se ejecutan en el contenedor `supabase-db` del servidor autoalojado.
+El script local de despliegue compara la release activa con la nueva, crea una copia de la base
+antes de aplicar las migraciones nuevas y registra cada versión aplicada en
+`private.deployment_migrations`. Las migraciones deben ser retrocompatibles y preceder a la
+activación del código que las utiliza.
 
-```bash
-npx supabase link --project-ref REFERENCIA_DEL_PROYECTO
-npx supabase migration list
-npx supabase db push --dry-run
-npx supabase db push
-```
-
-No ejecutes `db:setup` contra staging o producción: reconstruye la base y elimina datos. Las
-migraciones de producción deben ser retrocompatibles y preceder a la activación del código que las
-utiliza.
-
-En la primera release con direcciones de tres palabras, comprueba que `20261223030000_garden_slugs`
-figure como aplicada antes de activar la release. El paso `supabase db push` asigna una dirección
-única a todos los jardines existentes y Supabase registra la migración para ejecutarla una sola vez.
-Los UUID internos se conservan y los enlaces antiguos redirigen a la nueva dirección. Los jardines
-nuevos reciben su dirección al crearse.
+`supabase start` y `db:setup` son para desarrollo y CI. Consulta el
+[despliegue de Supabase autoalojado](supabase-self-hosted-migration.md) para operar la instancia de
+producción.
 
 ## 4. Preparar una release
 
