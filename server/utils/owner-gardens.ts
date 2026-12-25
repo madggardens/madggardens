@@ -8,6 +8,7 @@ import {
 } from '../../shared/contracts/gardens';
 import { ApiError } from './api';
 import { decodeGardenCursor, encodeGardenCursor } from './cursor';
+import { plantDatabasePayload } from './plants';
 import { getServerSupabaseClient } from './supabase';
 import { verifyUploadedPhotos } from './uploads';
 
@@ -129,7 +130,7 @@ export async function updateOwnerGarden(user: ApiUser, id: string, input: Update
   if (input.photoIds) await verifyUploadedPhotos(user.id, input.photoIds);
   const client = getServerSupabaseClient();
   const [longitude, latitude] = input.location?.coordinates ?? [];
-  const { data, error } = await client.rpc('update_owner_garden_v3', {
+  const { data, error } = await client.rpc('update_owner_garden_v4', {
     p_owner_id: user.id,
     p_id: id,
     p_name: input.name,
@@ -140,6 +141,7 @@ export async function updateOwnerGarden(user: ApiUser, id: string, input: Update
     p_status: input.status,
     p_photo_ids: input.photoIds,
     p_needs: input.needs,
+    p_plants: input.plants ? plantDatabasePayload(input.plants) : undefined,
   });
   if (error) throw mapOwnerWriteError(error);
   const result = updateResultSchema.parse(data);

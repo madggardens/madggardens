@@ -65,6 +65,8 @@ export const plantSearchResponseSchema = z.object({
   data: z.array(gardenPlantSchema).max(10),
 });
 
+export const plantRecognitionResponseSchema = z.object({ data: gardenPlantSchema });
+
 export const plantSearchRequestSchema = z.object({
   q: z.string().trim().min(2).max(80),
 });
@@ -173,6 +175,7 @@ export const updateGardenRequestSchema = z
     status: gardenStatusSchema.optional(),
     photoIds: z.array(z.uuid()).min(1).max(5).optional(),
     needs: z.array(gardenNeedSchema).max(MAX_GARDEN_NEEDS).optional(),
+    plants: z.array(gardenPlantSchema).max(MAX_GARDEN_PLANTS).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Envía al menos un campo para actualizar.');

@@ -1,12 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import { suggestedPhotoDate, todayInputDate } from './photo-dates';
+import { PhotoCamera } from './PhotoCamera';
 
 type PhotoPickerTheme = 'light' | 'dark';
 
 type PhotoPickerProps = {
   dates: string[];
   disabled?: boolean;
+  camera?: boolean;
+  recognize?: (file: File, signal: AbortSignal) => Promise<string>;
   files: File[];
   helperText: string;
   inputLabel: string;
@@ -36,6 +39,7 @@ function PhotoPreview({ file }: { file: File }) {
 export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(function PhotoPicker(
   {
     dates,
+    camera = false,
     disabled = false,
     files,
     helperText,
@@ -43,17 +47,51 @@ export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(functi
     label,
     max,
     onChange,
+    recognize,
     required = false,
     theme = 'light',
   },
   forwardedRef,
 ) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<AbortController | null>(null);
+  const [recognition, setRecognition] = useState<{
+    file: File;
+    message: string;
+    error?: boolean;
+  }>();
+  const [recognizing, setRecognizing] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [limitMessage, setLimitMessage] = useState<string>();
   const isDark = theme === 'dark';
   const atLimit = files.length >= max;
 
   useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement);
+  useEffect(() => () => recognitionRef.current?.abort(), []);
+
+  async function recognizePhoto(file: File) {
+    if (!recognize || recognitionRef.current) return;
+    const request = new AbortController();
+    recognitionRef.current = request;
+    setRecognizing(true);
+    setRecognition({ file, message: 'Reconociendo especie…' });
+    try {
+      const message = await recognize(file, request.signal);
+      if (!request.signal.aborted) setRecognition({ file, message });
+    } catch (error) {
+      if (!request.signal.aborted) {
+        setRecognition({
+          file,
+          message: error instanceof Error ? error.message : 'No se ha podido reconocer la planta.',
+          error: true,
+        });
+      }
+    } finally {
+      recognitionRef.current = null;
+      if (!request.signal.aborted) setRecognizing(false);
+    }
+  }
 
   function addFiles(selected: File[]) {
     if (selected.length === 0) return;
@@ -107,7 +145,23 @@ export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(functi
           </svg>
           {files.length === 0 ? 'Añadir fotografías' : 'Añadir más'}
         </button>
+        {camera && (
+          <button
+            className="min-h-11 rounded-xl border border-current px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+            disabled={disabled || atLimit}
+            onClick={() => {
+              if (navigator.mediaDevices) setCameraOpen(true);
+              else cameraRef.current?.click();
+            }}
+            type="button"
+          >
+            Hacer foto
+          </button>
+        )}
       </div>
+      {cameraOpen && !disabled && !atLimit && (
+        <PhotoCamera onCapture={(file) => addFiles([file])} onClose={() => setCameraOpen(false)} />
+      )}
 
       <input
         accept="image/jpeg,image/png,image/webp"
@@ -132,6 +186,30 @@ export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(functi
           ? `${files.length} de ${max} ${files.length === 1 ? 'fotografía seleccionada' : 'fotografías seleccionadas'}.`
           : 'Todavía no has seleccionado ninguna fotografía.'}
       </p>
+      {camera && (
+        <input
+          accept="image/*"
+          aria-label="Cámara"
+          capture="environment"
+          className="sr-only"
+          disabled={disabled || atLimit}
+          onChange={(event) => {
+            addFiles(Array.from(event.target.files ?? []));
+            event.target.value = '';
+          }}
+          ref={cameraRef}
+          type="file"
+        />
+      )}
+      {recognize && files.length > 0 && (
+        <p className="mt-2 text-sm">
+          Al reconocer una especie, la foto se envía a{' '}
+          <a className="underline" href="https://my.plantnet.org/" target="_blank" rel="noreferrer">
+            Pl@ntNet
+          </a>
+          .
+        </p>
+      )}
       {limitMessage && (
         <p className={`mt-2 text-sm ${isDark ? 'text-amber-300' : 'text-amber-700'}`} role="alert">
           {limitMessage}
@@ -176,6 +254,21 @@ export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(functi
                     value={dates[index] ?? ''}
                   />
                 </label>
+                {recognize && (
+                  <button
+                    className="w-full rounded-lg border border-current px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                    disabled={disabled || recognizing}
+                    onClick={() => void recognizePhoto(file)}
+                    type="button"
+                  >
+                    Reconocer especie
+                  </button>
+                )}
+                {recognition?.file === file && (
+                  <p className="text-sm" role={recognition.error ? 'alert' : 'status'}>
+                    {recognition.message}
+                  </p>
+                )}
                 <button
                   aria-label={`Quitar ${file.name}`}
                   className={`w-full rounded-lg border px-3 py-2 text-sm font-semibold ${
@@ -184,6 +277,7 @@ export const PhotoPicker = forwardRef<HTMLInputElement, PhotoPickerProps>(functi
                       : 'border-red-200 text-red-700 hover:bg-red-50'
                   }`}
                   onClick={() => removeFile(index)}
+                  disabled={disabled || (recognizing && recognition?.file === file)}
                   type="button"
                 >
                   Quitar fotografía

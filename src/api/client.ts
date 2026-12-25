@@ -56,6 +56,7 @@ import {
   gardenSuggestionDetailResponseSchema,
   gardenSuggestionListResponseSchema,
   plantSearchResponseSchema,
+  plantRecognitionResponseSchema,
 } from '../../shared/contracts/gardens';
 import type {
   CreateGardenRequest,
@@ -111,9 +112,19 @@ export function searchPlants(query: string, signal?: AbortSignal): Promise<Plant
   return apiRequest(`/api/plants?${search}`, plantSearchResponseSchema, { signal });
 }
 
+export function recognizePlant(photo: File, accessToken: string, signal: AbortSignal) {
+  return apiRequest('/api/plants/recognize', plantRecognitionResponseSchema, {
+    accessToken,
+    method: 'POST',
+    rawBody: photo,
+    signal,
+  });
+}
+
 type ApiRequestOptions = {
   accessToken?: string;
   body?: unknown;
+  rawBody?: Blob;
   headers?: Record<string, string>;
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   signal?: AbortSignal;
@@ -126,7 +137,8 @@ async function apiRequest<T>(path: string, schema: ZodType<T>, options: ApiReque
   const response = await fetch(path, {
     cache: 'no-store',
     method: options.method ?? 'GET',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     signal: options.signal,
     headers: {
       Accept: 'application/json',

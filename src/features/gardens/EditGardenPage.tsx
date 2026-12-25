@@ -6,6 +6,7 @@ import { MapCreditsLink } from '../map/MapCreditsLink';
 import { Link, useNavigate } from 'react-router-dom';
 
 import type { GardenDetail, GardenNeed, GardenStatus } from '../../../shared/contracts/gardens';
+import { MAX_GARDEN_PLANTS } from '../../../shared/contracts/gardens';
 import { deleteGarden, signGardenUpload, updateGarden } from '../../api/client';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../auth/useAuth';
@@ -14,6 +15,8 @@ import { mapAttribution, mapTileUrl } from '../map/map-config';
 import { isWithinMadridBoundingBox } from './location-validation';
 import { GardenNeedsSelector } from './GardenNeedsSelector';
 import { PhotoPicker } from './PhotoPicker';
+import { PlantSelector } from './PlantSelector';
+import { usePlantRecognition } from './usePlantRecognition';
 import { gardenPath } from './garden-path';
 import { useGardenPage } from './useGardenPage';
 
@@ -38,6 +41,10 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
   const [description, setDescription] = useState(garden.description ?? '');
   const [status, setStatus] = useState<GardenStatus>(garden.status);
   const [needs, setNeeds] = useState<GardenNeed[]>(garden.needs);
+  const { plants, setPlants, isRecognizing, recognize } = usePlantRecognition(
+    garden.plants,
+    accessToken,
+  );
   const [location, setLocation] = useState<Coordinates>(garden.location.coordinates);
   const [replacementFiles, setReplacementFiles] = useState<File[]>([]);
   const [replacementDates, setReplacementDates] = useState<string[]>([]);
@@ -126,6 +133,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
           description: description.trim() || null,
           status,
           needs,
+          ...(plants !== garden.plants ? { plants } : {}),
           location: { type: 'Point', coordinates: location },
           ...(photoIds.length > 0 ? { photoIds } : {}),
         },
@@ -203,6 +211,9 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
         </select>
       </label>
       <GardenNeedsSelector onChange={setNeeds} value={needs} />
+      <fieldset disabled={isRecognizing || isSaving || isDeleting}>
+        <PlantSelector max={MAX_GARDEN_PLANTS} onChange={setPlants} theme="dark" value={plants} />
+      </fieldset>
       <fieldset ref={locationFieldRef} tabIndex={-1}>
         <legend className="text-sm font-medium">Ubicación</legend>
         <p className="mt-1 text-sm text-stone-400">
@@ -235,7 +246,9 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
         </p>
       </fieldset>
       <PhotoPicker
+        camera
         dates={replacementDates}
+        disabled={isSaving || isDeleting}
         files={replacementFiles}
         helperText="Si añades archivos, reemplazarán todas las fotografías actuales. Máximo 5 archivos de 10 MiB."
         inputLabel="Sustituir fotografías (opcional)"
@@ -246,6 +259,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
           setReplacementDates(nextDates);
         }}
         ref={fileInputRef}
+        recognize={isOnline ? recognize : undefined}
         theme="dark"
       />
       <p className="rounded-xl border border-amber-900/70 bg-amber-950/30 p-4 text-sm text-amber-200">
@@ -265,7 +279,7 @@ function EditGardenForm({ garden, accessToken }: { garden: GardenDetail; accessT
       <div className="flex flex-wrap gap-3">
         <button
           className="rounded-xl bg-lime-400 px-6 py-3 font-semibold text-stone-950 disabled:opacity-50"
-          disabled={isSaving || isDeleting || !isOnline}
+          disabled={isSaving || isDeleting || isRecognizing || !isOnline}
           type="submit"
         >
           {isSaving ? 'Guardando…' : 'Guardar cambios'}

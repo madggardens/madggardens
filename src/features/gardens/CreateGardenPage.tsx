@@ -9,7 +9,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   MAX_GARDEN_PLANTS,
   type GardenNeed,
-  type GardenPlant,
   type GardenStatus,
 } from '../../../shared/contracts/gardens';
 import { createGarden, signGardenUpload } from '../../api/client';
@@ -21,6 +20,7 @@ import { isWithinMadridBoundingBox } from './location-validation';
 import { PlantSelector } from './PlantSelector';
 import { GardenNeedsSelector } from './GardenNeedsSelector';
 import { PhotoPicker } from './PhotoPicker';
+import { usePlantRecognition } from './usePlantRecognition';
 
 type Coordinates = [longitude: number, latitude: number];
 
@@ -80,7 +80,10 @@ export function CreateGardenPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<GardenStatus>('vacio');
-  const [plants, setPlants] = useState<GardenPlant[]>([]);
+  const { plants, setPlants, isRecognizing, recognize } = usePlantRecognition(
+    [],
+    session?.access_token,
+  );
   const [needs, setNeeds] = useState<GardenNeed[]>([]);
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [locationState, setLocationState] = useState<'idle' | 'loading' | 'success' | 'error'>(
@@ -299,7 +302,9 @@ export function CreateGardenPage() {
             </select>
           </label>
 
-          <PlantSelector max={MAX_GARDEN_PLANTS} onChange={setPlants} value={plants} />
+          <fieldset disabled={isRecognizing || isSubmitting}>
+            <PlantSelector max={MAX_GARDEN_PLANTS} onChange={setPlants} value={plants} />
+          </fieldset>
 
           <GardenNeedsSelector onChange={setNeeds} value={needs} />
 
@@ -376,7 +381,10 @@ export function CreateGardenPage() {
           </fieldset>
 
           <PhotoPicker
+            camera
+            disabled={isSubmitting}
             dates={photoDates}
+            recognize={isOnline ? recognize : undefined}
             files={files}
             helperText="JPEG, PNG o WebP; máximo 10 MiB por archivo. Puedes revisarlas y quitarlas antes de enviar."
             inputLabel="Fotografías (1–5)"
@@ -403,7 +411,7 @@ export function CreateGardenPage() {
           )}
           <button
             className="rounded-xl bg-lime-400 px-6 py-3 font-semibold text-stone-950 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isSubmitting || !isOnline}
+            disabled={isSubmitting || isRecognizing || !isOnline}
             type="submit"
           >
             {isSubmitting ? 'Enviando propuesta…' : 'Enviar propuesta'}

@@ -204,7 +204,7 @@ export type Database = {
         };
         Returns: boolean;
       };
-      update_owner_garden_v3: {
+      update_owner_garden_v4: {
         Args: {
           p_owner_id: string;
           p_id: string;
@@ -216,6 +216,7 @@ export type Database = {
           p_status?: 'vacio' | 'en_proceso' | 'plantado' | 'exuberante';
           p_photo_ids?: string[];
           p_needs?: string[];
+          p_plants?: Json;
         };
         Returns: Json;
       };

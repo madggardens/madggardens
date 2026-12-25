@@ -1701,6 +1701,134 @@
         }
       }
     },
+    "/api/plants/recognize": {
+      "post": {
+        "summary": "Reconoce una especie con Pl@ntNet y la busca en iNaturalist",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "description": "Fotografía de hasta 10 MiB",
+          "content": { "image/jpeg": {}, "image/png": {}, "image/webp": {} }
+        },
+        "responses": {
+          "200": {
+            "description": "Especie del catálogo de iNaturalist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "taxonId": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "scientificName": { "type": "string", "minLength": 1, "maxLength": 200 },
+                        "commonName": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                        "family": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "sourceUrl": { "type": "string", "format": "uri" },
+                        "photoUrl": {
+                          "default": null,
+                          "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                        },
+                        "photoAttribution": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 500 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "photoLicenseCode": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 50 },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "taxonId",
+                        "scientificName",
+                        "commonName",
+                        "rank",
+                        "family",
+                        "sourceUrl",
+                        "photoUrl",
+                        "photoAttribution",
+                        "photoLicenseCode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No se reconoció ninguna especie o no figura en iNaturalist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "AUTH_REQUIRED",
+                            "AUTH_INVALID",
+                            "ADMIN_REQUIRED",
+                            "VALIDATION_ERROR",
+                            "NOT_FOUND",
+                            "UPLOAD_FAILED",
+                            "INVALID_PHOTOS",
+                            "GARDEN_OUTSIDE_SERVICE_AREA",
+                            "GARDEN_TOO_CLOSE",
+                            "IDEMPOTENCY_CONFLICT",
+                            "PROCESSING_FAILED",
+                            "RATE_LIMITED",
+                            "INTERNAL_ERROR"
+                          ]
+                        },
+                        "message": { "type": "string" },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "details": { "type": "array", "items": {} }
+                      },
+                      "required": ["code", "message", "requestId", "details"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/uploads/sign": {
       "post": {
         "summary": "Reserva una fotografía privada y devuelve un token de subida",
@@ -3072,6 +3200,61 @@
                     "items": {
                       "type": "string",
                       "enum": ["summer_watering", "weed_removal", "waste_cleanup", "new_plants"]
+                    }
+                  },
+                  "plants": {
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "taxonId": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "scientificName": { "type": "string", "minLength": 1, "maxLength": 200 },
+                        "commonName": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "rank": { "type": "string", "minLength": 1, "maxLength": 50 },
+                        "family": {
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 200 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "sourceUrl": { "type": "string", "format": "uri" },
+                        "photoUrl": {
+                          "default": null,
+                          "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+                        },
+                        "photoAttribution": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 500 },
+                            { "type": "null" }
+                          ]
+                        },
+                        "photoLicenseCode": {
+                          "default": null,
+                          "anyOf": [
+                            { "type": "string", "minLength": 1, "maxLength": 50 },
+                            { "type": "null" }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "taxonId",
+                        "scientificName",
+                        "commonName",
+                        "rank",
+                        "family",
+                        "sourceUrl"
+                      ]
                     }
                   }
                 },

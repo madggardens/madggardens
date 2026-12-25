@@ -39,6 +39,7 @@ import {
   ownerGardenListResponseSchema,
   plantSearchRequestSchema,
   plantSearchResponseSchema,
+  plantRecognitionResponseSchema,
   moderateGardenRequestSchema,
   moderateGardenResponseSchema,
   signUploadRequestSchema,
@@ -268,6 +269,31 @@ const document = createDocument({
           },
           '502': {
             description: 'iNaturalist no está disponible temporalmente',
+            content: { 'application/json': { schema: apiErrorResponseSchema } },
+          },
+        },
+      },
+    },
+    '/api/plants/recognize': {
+      post: {
+        summary: 'Reconoce una especie con Pl@ntNet y la busca en iNaturalist',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          description: 'Fotografía de hasta 10 MiB',
+          content: {
+            'image/jpeg': {},
+            'image/png': {},
+            'image/webp': {},
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Especie del catálogo de iNaturalist',
+            content: { 'application/json': { schema: plantRecognitionResponseSchema } },
+          },
+          '404': {
+            description: 'No se reconoció ninguna especie o no figura en iNaturalist',
             content: { 'application/json': { schema: apiErrorResponseSchema } },
           },
         },
